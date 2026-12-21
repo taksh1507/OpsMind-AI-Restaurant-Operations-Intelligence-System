@@ -91,18 +91,14 @@ async def retrain_models(
                 "mae": _json_safe_float(forecast_res["mae"]),
                 "rmse": _json_safe_float(forecast_res["rmse"])
             }
+        except ValueError as exc:
+            # Expected data problem (e.g. no/too little sales history): say why.
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
         except Exception:
-            if model_type == "forecast":
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=safe_error_detail()
-                )
-            else:
-                # In 'all' mode, we raise the first failure to be safe
-                raise HTTPException(
-                    status_code=status.HTTP_400_BAD_REQUEST,
-                    detail=safe_error_detail()
-                )
+            raise HTTPException(
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=safe_error_detail("Forecast training failed"),
+            )
 
     # 2. Retrain Customer Segmentation
     if model_type in ("segmentation", "all"):
@@ -119,16 +115,17 @@ async def retrain_models(
                 "best_k": segmentation_res["best_k"],
                 "silhouette_score": _json_safe_float(segmentation_res["silhouette_score"])
             }
-        except ValueError:
-            # Expected error when not enough customers exist
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=safe_error_detail()
-            )
+        except ValueError as exc:
+            # Expected when there are not enough repeat customers to cluster.
+            if model_type == "segmentation":
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+            # In "all" mode the forecast result is still valid: report segmentation
+            # as skipped instead of failing the whole request.
+            response_data["segmentation"] = {"status": "skipped", "reason": str(exc)}
         except Exception:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=safe_error_detail()
+                status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                detail=safe_error_detail("Segmentation training failed"),
             )
 
     return response_data

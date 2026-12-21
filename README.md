@@ -131,7 +131,7 @@ DEBUG=True
 ENVIRONMENT=development
 
 # AI/ML APIs
-NVIDIA_API_KEY=<your-nvidia-api-key>   # strategy briefings; unset = heuristic fallback only
+NVIDIA_API_KEY=<your-nvidia-api-key>   # AI endpoints return 503 until set
 OPENWEATHER_API_KEY=<your-openweather-key>
 
 # Application
@@ -140,7 +140,7 @@ APP_VERSION=1.0.0
 CORS_ORIGINS=["http://localhost:3000", "http://localhost:8000"]
 ```
 
-`SECRET_KEY` is required; `NVIDIA_API_KEY` is optional — strategy endpoints degrade to heuristic advice when unset. `.env` is gitignored and must never be committed.
+`SECRET_KEY` is required; `NVIDIA_API_KEY` is optional — without it, AI endpoints (briefing, margin/reputation analysis, daily tip, staffing plan) return a clear `503 AI provider is not configured`, while sales, forecasts, segmentation and sentiment (local model/heuristics) keep working. `.env` is gitignored and must never be committed.
 
 ## Getting Started
 
@@ -215,7 +215,7 @@ cd frontend && npm ci && npm run build
 ## Known Limitations
 
 1. **SQLite default** — fine for local dev/single-instance; production needs a durable PostgreSQL volume (ephemeral serverless storage will lose the DB on redeploy).
-2. **LLM optional** — strategy briefings fall back to heuristics when `NVIDIA_API_KEY` is unset; this is by design, not a defect.
+2. **LLM optional** — AI strategy endpoints return 503 until `NVIDIA_API_KEY` is set; everything else works without it.
 3. **No frontend test suite** — backend is fully tested; the Next.js dashboard has build verification but no unit/e2e tests yet.
 4. **Redis for multi-worker rate limits** — auth rate limiting uses Redis across workers when `REDIS_URL` is set, otherwise a bounded in-memory store; set `TRUSTED_PROXIES` when behind a reverse proxy.
 5. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; pinned checkpoints are committed, future heavyweights should use Git LFS or Releases.

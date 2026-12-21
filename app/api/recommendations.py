@@ -89,10 +89,6 @@ async def create_recommendation(
         HTTPException 500: If database error occurs
     """
     try:
-        # Validate status is one of the allowed values
-        if rec.status not in [RecommendationStatus.PENDING.value]:
-            raise ValueError(f"status must be {RecommendationStatus.PENDING.value}")
-
         # Create new recommendation
         new_rec = Recommendation(
             tenant_id=current_user.tenant_id,

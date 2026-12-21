@@ -51,6 +51,7 @@ from app.services.weather import (
     correlate_weather_with_sales
 )
 from app.core.config import settings
+from app.core.errors import AIUnavailableError
 
 
 logger = logging.getLogger("opsmind.ai_agent")
@@ -327,8 +328,8 @@ class AIConsultant:
             or "meta/llama-3.3-70b-instruct"
         )
         if not api_key:
-            raise ValueError(
-                "No NVIDIA credentials configured. Set NVIDIA_API_KEY in your "
+            raise AIUnavailableError(
+                "AI provider is not configured. Set NVIDIA_API_KEY in your "
                 "environment or .env file (key from https://build.nvidia.com/)."
             )
         self.model = _LLMModel(
