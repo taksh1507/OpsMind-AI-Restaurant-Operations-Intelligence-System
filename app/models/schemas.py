@@ -178,6 +178,19 @@ class ChangePasswordRequest(BaseModel):
     )
 
 
+class ForgotPasswordRequest(BaseModel):
+    """Ask for a password-reset email."""
+
+    email: EmailStr
+
+
+class ResetPasswordRequest(BaseModel):
+    """Set a new password using the token from the reset email."""
+
+    token: str = Field(..., min_length=20, max_length=200)
+    new_password: str = Field(..., min_length=8, max_length=128)
+
+
 # =============== TENANT SETTINGS SCHEMAS ===============
 
 

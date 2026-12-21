@@ -71,6 +71,20 @@ class Settings(BaseSettings):
             raise ValueError("NVIDIA_AVAILABLE_MODELS must contain unique, non-empty model IDs.")
         return models
 
+    # ===== PASSWORD RESET + EMAIL =====
+    frontend_url: str = Field(
+        default="http://localhost:3000",
+        description="Public base URL of the web app; reset links point to {frontend_url}/reset-password?token=...",
+    )
+    password_reset_ttl_minutes: int = Field(default=30, ge=5, le=1440)
+    smtp_host: Optional[str] = Field(default=None, description="SMTP server; unset = email disabled (dev logs it)")
+    smtp_port: int = Field(default=587, ge=1, le=65535)
+    smtp_username: Optional[str] = None
+    smtp_password: Optional[str] = None
+    smtp_from_email: str = Field(default="OpsMind AI <no-reply@localhost>")
+    smtp_starttls: bool = True
+    smtp_use_ssl: bool = False
+
     # ===== REFRESH-TOKEN COOKIE (httpOnly) =====
     # The refresh token is delivered to the browser only as an httpOnly cookie so
     # JavaScript (and therefore XSS) can never read it. The short-lived access

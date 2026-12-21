@@ -8,7 +8,7 @@ from app.core.errors import safe_error_detail
 import logging
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
@@ -31,7 +31,9 @@ from app.services.auth_service import (
     revoke_refresh_token,
     revoke_all_sessions,
 )
-from app.services import user_service
+from app.services import user_service, password_reset_service
+from app.services.mailer import send_email
+from app.models.schemas import ForgotPasswordRequest, ResetPasswordRequest
 from app.models import User
 from app.api.deps import get_current_user
 from app.core.config import settings
@@ -292,6 +294,64 @@ async def change_password(
         expires_in=settings.access_token_expire_minutes * 60,
         must_change_password=False,
     )
+
+
+_FORGOT_PASSWORD_REPLY = {
+    "message": "If an account exists for that email, a password reset link has been sent."
+}
+
+
+async def _email_reset_link(email: str, token: str) -> None:
+    link = password_reset_service.reset_link(token)
+    await send_email(
+        email,
+        "Reset your OpsMind AI password",
+        "We received a request to reset your OpsMind AI password.\n\n"
+        f"Choose a new password here (valid for {settings.password_reset_ttl_minutes} minutes, "
+        f"single use):\n{link}\n\n"
+        "If you did not ask for this, you can ignore this email; your password is unchanged.",
+    )
+
+
+@router.post("/forgot-password", status_code=status.HTTP_202_ACCEPTED)
+async def forgot_password(
+    request: ForgotPasswordRequest,
+    raw_request: Request,
+    background: BackgroundTasks,
+    db: AsyncSession = Depends(get_db),
+):
+    """Email a single-use reset link.
+
+    The reply is identical whether or not the account exists (no user
+    enumeration), and the email is sent after the response so timing does not
+    reveal it either.
+    """
+    await limit_request(raw_request, "forgot-password", request.email)
+    created = await password_reset_service.create_reset_token(db, request.email)
+    if created is not None:
+        user, token = created
+        background.add_task(_email_reset_link, user.email, token)
+    return _FORGOT_PASSWORD_REPLY
+
+
+@router.post("/reset-password", status_code=status.HTTP_200_OK)
+async def reset_password(
+    request: ResetPasswordRequest,
+    response: Response,
+    raw_request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    """Set a new password with the emailed token. Signs out every existing session."""
+    await limit_request(raw_request, "reset-password")
+    try:
+        await password_reset_service.reset_password(db, request.token, request.new_password)
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This reset link is invalid or has expired. Request a new one.",
+        )
+    _clear_refresh_cookie(response)
+    return {"message": "Password updated. Please sign in with your new password."}
 
 
 @router.post("/logout-all", status_code=status.HTTP_204_NO_CONTENT)

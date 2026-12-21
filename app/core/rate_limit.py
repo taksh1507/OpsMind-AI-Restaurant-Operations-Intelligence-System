@@ -23,6 +23,8 @@ POLICIES = {
     "refresh": (30, 60),
     "change-password": (5, 300),
     "logout-all": (5, 300),
+    "forgot-password": (5, 3600),
+    "reset-password": (10, 900),
 }
 
 

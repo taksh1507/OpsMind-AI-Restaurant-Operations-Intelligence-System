@@ -28,6 +28,7 @@ from .ai_usage import AIUsage
 from .ai_usage_budget import AIUsageBudget
 from .refresh_token import RefreshToken
 from .training_job import TrainingJob
+from .password_reset import PasswordResetToken
 from .schemas import (
     RegisterRequest,
     LoginRequest,
@@ -39,6 +40,7 @@ from .schemas import (
 from .customer_schema import CustomerSchema
 
 __all__ = [
+    "PasswordResetToken",
     "TrainingJob",
     "ImportedOrder",
     "Base",

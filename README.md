@@ -24,6 +24,7 @@ Restaurant operators juggle sales, inventory, staffing, and customer feedback ac
 ## Key Features
 
 - **Multi-tenancy & RBAC** — JWT auth; three-tier roles (OWNER, MANAGER, STAFF); all queries scoped to the caller's tenant
+- **Password reset** — `POST /auth/forgot-password` emails a single-use, 30-minute link (SMTP configurable; identical reply for unknown emails); `POST /auth/reset-password` sets the new password and signs out every session; owners can issue staff a new one-time password via `POST /users/{id}/reset-password`
 - **Pagination** — every list endpoint takes `limit` (max 200) and `offset`, orders by a stable key, and returns the full size in the `X-Total-Count` header
 - **Sales tracking** — CSV upload (`POST /api/v1/data/upload-sales`) with row-level validation and transactional inserts
 - **Revenue forecasting** — XGBoost regressor predicts 3-day revenue; retrain on demand via `POST /api/v1/ml/retrain` (runs as a background job: poll `GET /api/v1/ml/retrain/{job_id}`; `?wait=true` trains inline)

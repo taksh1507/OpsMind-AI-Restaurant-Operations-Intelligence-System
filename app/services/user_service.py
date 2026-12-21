@@ -97,6 +97,29 @@ async def create_team_member(
     return member, password
 
 
+async def reset_team_member_password(
+    session: AsyncSession, owner: User, user_id: int
+) -> Tuple[User, str]:
+    """Owner issues a teammate a new one-time password (tenant-scoped).
+
+    The teammate must change it on next login and every existing session is
+    revoked. Owners cannot be reset here (use the normal change/forgot flow).
+    """
+    member = await _get_tenant_user(session, owner.tenant_id, user_id)
+    if member is None:
+        raise ValueError("Team member not found")
+    if member.role == UserRole.OWNER:
+        raise ValueError("Owner accounts cannot be reset here")
+    password = generate_temp_password()
+    member.hashed_password = hash_password(password)
+    member.must_change_password = True
+    await session.flush()
+    await revoke_all_sessions(session, member)
+    await session.commit()
+    await session.refresh(member)
+    return member, password
+
+
 async def update_team_member(
     session: AsyncSession,
     owner: User,

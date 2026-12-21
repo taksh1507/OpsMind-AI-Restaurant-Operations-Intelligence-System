@@ -100,6 +100,28 @@ async def update_team_member(
         )
 
 
+@router.post("/{user_id}/reset-password", response_model=CreateTeamMemberResponse)
+async def reset_team_member_password(
+    user_id: int,
+    current_user: User = Depends(get_current_owner),
+    db: AsyncSession = Depends(get_db),
+):
+    """Issue a teammate a new one-time password (owner only).
+
+    Shown once, never retrievable. The teammate is signed out everywhere and
+    must change it on next login.
+    """
+    try:
+        member, temp_password = await user_service.reset_team_member_password(
+            db, owner=current_user, user_id=user_id
+        )
+    except ValueError:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail()
+        )
+    return CreateTeamMemberResponse(member=member, temp_password=temp_password)
+
+
 @router.delete("/{user_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_team_member(
     user_id: int,
