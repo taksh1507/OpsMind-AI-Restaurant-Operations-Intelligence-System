@@ -12,7 +12,7 @@ For what's coming next, see the [Roadmap](../roadmap.md).
 - **[Staff Accounts & Roles](staff-accounts.md)** — create logins for your team,
   assign Owner/Manager/Staff roles, one-time temporary passwords, forced
   password change on first login. *(Phase 2)*
-- **[AI & Model Preferences](ai-preferences.md)** — choose the Claude model,
+- **[AI & Model Preferences](ai-preferences.md)** — choose the LLM model,
   toggle AI insights and weather signals, set default city and timezone.
   *(Phase 3)*
 - **[AI Usage & Limits](ai-usage-metering.md)** — see how much AI your

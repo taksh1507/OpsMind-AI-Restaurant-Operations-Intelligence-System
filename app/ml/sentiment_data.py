@@ -131,13 +131,8 @@ def get_heuristic_sentiment(text: str) -> tuple[str, float]:
 
 
 async def weak_label_review(text: str) -> tuple[str, float]:
-    """Call Claude to weak-label review, falling back to local heuristic if credentials are missing or fail."""
-    api_key = (
-        os.getenv("ANTHROPIC_AUTH_TOKEN")
-        or os.getenv("ANTHROPIC_API_KEY")
-        or getattr(settings, "anthropic_auth_token", None)
-        or getattr(settings, "anthropic_api_key", None)
-    )
+    """Call the LLM to weak-label review, falling back to local heuristic if credentials are missing or fail."""
+    api_key = os.getenv("NVIDIA_API_KEY") or getattr(settings, "nvidia_api_key", None)
     if api_key:
         try:
             res = await process_review(text)
@@ -146,7 +141,7 @@ async def weak_label_review(text: str) -> tuple[str, float]:
                 score = float(res.get("sentiment_score", 0.0))
                 return label, score
         except Exception as e:
-            _module_logger.info(" ".join(str(value) for value in [f"Claude weak-labeling call failed: {e}. Falling back to heuristic."]))
+            _module_logger.info(" ".join(str(value) for value in [f"the LLM weak-labeling call failed: {e}. Falling back to heuristic."]))
             
     # Heuristic fallback
     # TODO: replace heuristic with manual labeling once dataset exceeds 500 rows.

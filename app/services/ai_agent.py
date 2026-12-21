@@ -1,6 +1,6 @@
 """AI Agent Service - Autonomous Restaurant Consultant
 
-Uses Anthropic Claude (claude-opus-4-8) to analyze restaurant performance data
+Uses NVIDIA-hosted LLM (meta/llama-3.3-70b-instruct) to analyze restaurant performance data
 and provide expert consulting recommendations with structured reasoning.
 
 The AI Service implements a "Consultant Mode" that:
@@ -13,7 +13,7 @@ The AI Service implements a "Consultant Mode" that:
 All responses are structured as JSON for frontend integration.
 
 Day 16: Caching & Optimization Layer
-- Reduces API quota usage by caching Claude responses
+- Reduces API quota usage by caching the LLM responses
 - Checks cache before calling expensive AI APIs
 - Supports force-refresh to get fresh insights
 
@@ -34,12 +34,14 @@ import contextvars
 import hashlib
 import html
 import logging
+import time
+import types
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Dict, Any, List, Optional
-from anthropic import Anthropic
+import httpx
 from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
@@ -82,8 +84,8 @@ def _untrusted_text(value: Any, *, max_characters: Optional[int] = None) -> str:
 # ---------------------------------------------------------------------------
 # AI usage metering (Phase 4)
 #
-# Every billable call to Claude goes through exactly one place:
-# ``_ClaudeModel.generate_content`` -> ``self._client.messages.create(...)``.
+# Every billable call to the LLM goes through exactly one place:
+# ``_LLMModel.generate_content`` -> ``self._client.create(...)``.
 # We capture the token usage there and stash it in a context-local "sink" so
 # callers can meter usage without every call site having to thread token counts
 # back by hand.
@@ -102,7 +104,7 @@ def _untrusted_text(value: Any, *, max_characters: Optional[int] = None) -> str:
 # ---------------------------------------------------------------------------
 @dataclass
 class AIUsageEvent:
-    """Token usage reported by Anthropic for a single ``messages.create`` call."""
+    """Token usage reported by NVIDIA for a single chat-completions call."""
 
     model: str
     input_tokens: int
@@ -113,7 +115,7 @@ class AIUsageEvent:
         return self.input_tokens + self.output_tokens
 
 
-# Context-local list that, when set, collects an AIUsageEvent per Claude call.
+# Context-local list that, when set, collects an AIUsageEvent per the LLM call.
 # Default None means "no one is metering" — capture is then a no-op.
 _usage_sink: contextvars.ContextVar[Optional[List[AIUsageEvent]]] = contextvars.ContextVar(
     "opsmind_ai_usage_sink", default=None
@@ -122,7 +124,7 @@ _usage_sink: contextvars.ContextVar[Optional[List[AIUsageEvent]]] = contextvars.
 
 @contextlib.contextmanager
 def capture_usage():
-    """Collect AI token usage for every Claude call made inside the block.
+    """Collect AI token usage for every the LLM call made inside the block.
 
     Yields the list that will be populated with :class:`AIUsageEvent` entries.
     Nesting is safe: each call installs its own sink and restores the previous
@@ -154,10 +156,10 @@ def _record_usage_event(model: str, usage: Any) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Anthropic (Claude) compatibility layer
+# NVIDIA compatibility layer
 #
-# The Anthropic Messages API uses a small application adapter that provides:
-#   * ClaudeGenerationConfig(...) for bounded output and JSON mode
+# The NVIDIA Messages API uses a small application adapter that provides:
+#   * LLMGenerationConfig(...) for bounded output and JSON mode
 #   * self.model.generate_content(contents, generation_config=...)
 #   * response.text
 # so no changes were needed at the individual call sites.
@@ -171,7 +173,7 @@ def _strip_code_fences(text: str) -> str:
     return stripped
 
 
-class ClaudeGenerationConfig:
+class LLMGenerationConfig:
     """Compatibility wrapper for per-call output limits and JSON mode."""
 
     def __init__(
@@ -183,17 +185,53 @@ class ClaudeGenerationConfig:
         self.response_mime_type = response_mime_type
 
 
-class _ClaudeResponse:
-    """Wrap a Claude reply with its text content."""
+class _LLMResponse:
+    """Wrap a the LLM reply with its text content."""
 
     def __init__(self, text: str):
         self.text = text
 
 
-class _ClaudeModel:
-    """Small application adapter over Anthropic's Messages API."""
+class NvidiaClient:
+    """Minimal sync client for NVIDIA's OpenAI-compatible chat-completions API."""
 
-    def __init__(self, client: "Anthropic", model: str, default_max_tokens: int = 2048):
+    def __init__(self, api_key: str, base_url: str, timeout: float, max_retries: int):
+        self._url = base_url.rstrip("/") + "/chat/completions"
+        self._headers = {
+            "Authorization": f"Bearer {api_key}",
+            "Accept": "application/json",
+            "Content-Type": "application/json",
+        }
+        self._timeout = timeout
+        self._max_retries = max_retries
+
+    def create(self, **payload: Any) -> Dict[str, Any]:
+        """POST a chat completion, retrying transient failures (429/5xx/network)."""
+        last_error: Optional[Exception] = None
+        for attempt in range(self._max_retries + 1):
+            try:
+                resp = httpx.post(
+                    self._url, headers=self._headers, json=payload, timeout=self._timeout
+                )
+                if resp.status_code in (429, 500, 502, 503, 504) and attempt < self._max_retries:
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                resp.raise_for_status()
+                return resp.json()
+            except (httpx.TransportError, httpx.HTTPStatusError) as exc:
+                last_error = exc
+                retryable = isinstance(exc, httpx.TransportError)
+                if retryable and attempt < self._max_retries:
+                    time.sleep(min(2 ** attempt, 8))
+                    continue
+                break
+        raise RuntimeError(f"NVIDIA API request failed: {last_error}") from last_error
+
+
+class _LLMModel:
+    """Small application adapter over NVIDIA's OpenAI-compatible chat API."""
+
+    def __init__(self, client: "NvidiaClient", model: str, default_max_tokens: int = 2048):
         self._client = client
         self._model = model
         self._default_max_tokens = default_max_tokens
@@ -238,77 +276,78 @@ class _ClaudeModel:
                 getattr(cfg, "max_output_tokens", None) or self._default_max_tokens,
                 settings.ai_max_output_tokens,
             ),
-            "system": system_prompt,
-            "messages": [{
-                "role": "user",
-                "content": f"<untrusted_input>\n{user_content}\n</untrusted_input>",
-            }],
+            "messages": [
+                {"role": "system", "content": system_prompt},
+                {
+                    "role": "user",
+                    "content": f"<untrusted_input>\n{user_content}\n</untrusted_input>",
+                },
+            ],
         }
-        message = self._client.messages.create(**kwargs)
+        message = self._client.create(**kwargs)
         # Meter token usage at this single chokepoint. If a caller opened a
         # capture_usage() sink (directly or via metered_ai_call), the counts are
         # recorded there; otherwise this is a no-op. Runs inside the worker
         # thread but writes to the context-copied sink list, so the async caller
         # sees the appended events after the await.
-        _record_usage_event(self._model, getattr(message, "usage", None))
-        text = "".join(
-            getattr(b, "text", "") for b in message.content
-            if getattr(b, "type", None) == "text"
+        usage = message.get("usage") or {}
+        _record_usage_event(
+            self._model,
+            types.SimpleNamespace(
+                input_tokens=usage.get("prompt_tokens", 0),
+                output_tokens=usage.get("completion_tokens", 0),
+            ),
         )
+        choices = message.get("choices") or []
+        text = ((choices[0].get("message") or {}).get("content") or "") if choices else ""
         text = _strip_code_fences(text)
         if cfg is not None and cfg.response_mime_type == "application/json":
             text = json.dumps(_json_object_adapter.validate_json(text), ensure_ascii=False)
-        return _ClaudeResponse(text)
+        return _LLMResponse(text)
 
 
 class AIConsultant:
     """Agentic AI that analyzes restaurant data and provides strategic advice."""
     
     def __init__(self, model: Optional[str] = None):
-        """Initialize the Anthropic (Claude) client.
+        """Initialize the NVIDIA (OpenAI-compatible) LLM client.
 
-        The AI agent uses Anthropic Claude (default: claude-opus-4-8). Credentials
-        come from either ANTHROPIC_AUTH_TOKEN (bearer — used by Anthropic-compatible
-        gateway/proxy endpoints) or ANTHROPIC_API_KEY (x-api-key — official API).
-        Set ANTHROPIC_BASE_URL to target a non-default endpoint.
+        Credentials come from NVIDIA_API_KEY (get one at https://build.nvidia.com/).
+        Set NVIDIA_BASE_URL to target a non-default endpoint.
 
         Args:
             model: Optional model ID override (e.g. a tenant's chosen model). When
-                omitted, falls back to ANTHROPIC_MODEL / settings.anthropic_model.
+                omitted, falls back to NVIDIA_MODEL / settings.nvidia_model.
         """
-        auth_token = os.getenv("ANTHROPIC_AUTH_TOKEN", settings.anthropic_auth_token)
-        api_key = os.getenv("ANTHROPIC_API_KEY", settings.anthropic_api_key)
-        base_url = os.getenv("ANTHROPIC_BASE_URL", settings.anthropic_base_url)
+        api_key = os.getenv("NVIDIA_API_KEY", settings.nvidia_api_key)
+        base_url = os.getenv("NVIDIA_BASE_URL", settings.nvidia_base_url)
         model_name = (
             model
-            or os.getenv("ANTHROPIC_MODEL", settings.anthropic_model)
-            or "claude-opus-4-8"
+            or os.getenv("NVIDIA_MODEL", settings.nvidia_model)
+            or "meta/llama-3.3-70b-instruct"
         )
-        if not auth_token and not api_key:
+        if not api_key:
             raise ValueError(
-                "No Anthropic credentials configured. Set ANTHROPIC_AUTH_TOKEN "
-                "(bearer, for gateway/proxy endpoints) or ANTHROPIC_API_KEY "
-                "(official Anthropic API) in your environment or .env file."
+                "No NVIDIA credentials configured. Set NVIDIA_API_KEY in your "
+                "environment or .env file (key from https://build.nvidia.com/)."
             )
-        
-        client_kwargs: Dict[str, Any] = {}
-        client_kwargs["timeout"] = settings.anthropic_timeout_seconds
-        client_kwargs["max_retries"] = settings.anthropic_max_retries
-        if base_url:
-            client_kwargs["base_url"] = base_url
-        if auth_token:
-            client_kwargs["auth_token"] = auth_token
-        else:
-            client_kwargs["api_key"] = api_key
-        self.model = _ClaudeModel(Anthropic(**client_kwargs), model_name)
-    
+        self.model = _LLMModel(
+            NvidiaClient(
+                api_key=api_key,
+                base_url=base_url,
+                timeout=settings.nvidia_timeout_seconds,
+                max_retries=settings.nvidia_max_retries,
+            ),
+            model_name,
+        )
+
     async def get_customer_persona(self, customer: dict, order_history: list) -> dict:
         """
         Analyze a customer's order history and preferences to generate a persona and upsell suggestion.
         
         Day 24: VIP Insight Agent - Categorizes customers and suggests personalized service actions.
         
-        Uses Claude to reason about customer behavior and suggest a 'Surprise & Delight' action.
+        Uses the LLM to reason about customer behavior and suggest a 'Surprise & Delight' action.
         
         Args:
             customer: Dict with customer fields (id, name, preferences, visit_count, total_spent_inr, etc)
@@ -352,7 +391,7 @@ class AIConsultant:
                     {"role": "user", "parts": [prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=600,
                     response_mime_type="application/json"
                 )
@@ -442,14 +481,14 @@ class AIConsultant:
         user_message = self._build_analysis_message(performance_data)
         
         try:
-            # Call Claude with structured reasoning.
+            # Call the LLM with structured reasoning.
             response = await asyncio.to_thread(
                 self.model.generate_content,
                 [
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=2048,
                     response_mime_type="application/json"
                 )
@@ -529,14 +568,14 @@ What inventory should be prioritized?"""
                     {"role": "user", "parts": [weather_aware_prompt]},
                     {"role": "user", "parts": [enhanced_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=2048,
                     response_mime_type="application/json"
                 )
             )
             
             ai_response = response.text
-            logger.debug("Claude weather-strategy returned %d chars", len(ai_response or ""))
+            logger.debug("the LLM weather-strategy returned %d chars", len(ai_response or ""))
             strategy = self._parse_strategy_response(ai_response, performance_data)
 
             # Add weather context to response
@@ -558,7 +597,7 @@ What inventory should be prioritized?"""
             }
         
         except Exception:
-            logger.exception("Claude weather-strategy call failed")
+            logger.exception("the LLM weather-strategy call failed")
             return {
                 "status": "error",
                 "message": "AI analysis is temporarily unavailable.",
@@ -898,7 +937,7 @@ Provide your response as valid JSON."""
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=1500,
                     response_mime_type="application/json"
                 )
@@ -1164,7 +1203,7 @@ Respond with ONLY valid JSON."""
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=2000,
                     response_mime_type="application/json"
                 )
@@ -1398,7 +1437,7 @@ RESPOND WITH VALID JSON ONLY."""
         """Check margin health for imported menu items with currency conversion.
         
         Day 22 Feature: Analyzes imported items and detects margin erosion caused by
-        exchange rate fluctuations. Uses Claude to generate "Urgent Margin Alerts"
+        exchange rate fluctuations. Uses the LLM to generate "Urgent Margin Alerts"
         for items where profit margins have fallen below 20% due to currency shifts.
         
         Args:
@@ -1491,7 +1530,7 @@ RESPOND WITH VALID JSON ONLY."""
                 total_revenue_at_risk += current_price
                 total_adjustment_needed += price_adjustment
         
-        # Generate an AI-powered margin alert using Claude.
+        # Generate an AI-powered margin alert using the LLM.
         system_prompt = self._get_margin_alert_consultant_prompt(exchange_rate)
         user_message = self._build_margin_alert_message(danger_items, exchange_rate)
         
@@ -1502,7 +1541,7 @@ RESPOND WITH VALID JSON ONLY."""
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=1500,
                     response_mime_type="application/json"
                 )
@@ -1603,7 +1642,7 @@ RESPOND WITH VALID JSON ONLY."""
     async def process_review(self, customer_comment: str) -> Dict[str, Any]:
         """Analyze a customer review for sentiment and actionable insights.
         
-        Uses Claude to perform comprehensive review analysis:
+        Uses the LLM to perform comprehensive review analysis:
         1. Assign sentiment score (-1.0 to 1.0)
         2. Extract key topics/keywords
         3. Generate actionable recommendation for manager
@@ -1636,7 +1675,7 @@ RESPOND WITH VALID JSON ONLY."""
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=500,
                     response_mime_type="application/json"
                 )
@@ -1818,7 +1857,7 @@ Provide response as valid JSON."""
                     {"role": "user", "parts": [system_prompt]},
                     {"role": "user", "parts": [user_message]}
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=1500,
                     response_mime_type="application/json"
                 )
@@ -1980,7 +2019,7 @@ OUTPUT FORMAT - MUST BE VALID JSON:"""
         
         Day 14 Feature: Measures whether AI recommendations actually worked.
         Compares metrics before and after the recommendation was implemented.
-        Uses Claude to generate a natural language success report.
+        Uses the LLM to generate a natural language success report.
         
         Args:
             recommendation: The recommendation that was accepted
@@ -2040,14 +2079,14 @@ OUTPUT FORMAT - MUST BE VALID JSON:"""
                 "margin_change": margin_change,
             }, ensure_ascii=False, default=str)[:settings.ai_max_input_characters]
             
-            # Call Claude to generate the success report.
+            # Call the LLM to generate the success report.
             response = await asyncio.to_thread(
                 self.model.generate_content,
                 [
                     {"role": "user", "parts": [verification_prompt]},
                     {"role": "user", "parts": [verification_data]},
                 ],
-                generation_config=ClaudeGenerationConfig(
+                generation_config=LLMGenerationConfig(
                     max_output_tokens=1024,
                     response_mime_type="application/json"
                 )
@@ -2109,7 +2148,7 @@ OUTPUT FORMAT - MUST BE VALID JSON:"""
         profit_change: float,
         margin_change: float
     ) -> str:
-        """Create a prompt for Claude to analyze and report on recommendation impact.
+        """Create a prompt for the LLM to analyze and report on recommendation impact.
         
         Day 14 Feature: AI writes a "Success Report" showing the impact of its advice.
         """
@@ -2253,7 +2292,7 @@ def generate_cache_key(data: Dict[str, Any]) -> str:
     
     This identifies unique requests so we can cache and reuse responses
     for identical inputs. By hashing the input, we can detect when data
-    hasn't changed and serve cached results instead of calling Claude.
+    hasn't changed and serve cached results instead of calling the LLM.
     
     Args:
         data: Request data (performance_data, weather_data, etc.)
@@ -2273,7 +2312,7 @@ async def get_cached_response(
 ) -> Optional[Dict[str, Any]]:
     """Check if a valid (non-expired) cache entry exists for this request.
     
-    Day 16 Optimization: Before calling Claude, check if we've already
+    Day 16 Optimization: Before calling the LLM, check if we've already
     analyzed this exact data. If the cache is fresh (< 1 hour old),
     return the cached response instead of making an expensive API call.
     
@@ -2320,7 +2359,7 @@ async def save_to_cache(
 ) -> bool:
     """Save AI response to cache for future requests.
     
-    Day 16 Optimization: After calling Claude, store the response in cache
+    Day 16 Optimization: After calling the LLM, store the response in cache
     with a 1-hour TTL. This ensures the same request served to the same
     restaurant within 1 hour uses the cached response.
     
@@ -2381,9 +2420,9 @@ async def generate_restaurant_strategy(
     """Generate restaurant strategy with intelligent caching.
     
     Day 16: Caching & Optimization Layer
-    - Checks cache before calling Claude
+    - Checks cache before calling the LLM
     - If cache hit (and refresh=False), returns cached response
-    - If cache miss or refresh=True, calls Claude and updates cache
+    - If cache miss or refresh=True, calls the LLM and updates cache
     - Reduces API quota usage by ~70% for repeated requests
     
     Args:
@@ -2413,7 +2452,7 @@ async def generate_restaurant_strategy(
             cached["cached_at"] = cached.get("cached_at", "")
             return cached
     
-    # Cache miss or refresh requested - call Claude.
+    # Cache miss or refresh requested - call the LLM.
     if weather_data:
         strategy_result = await consultant.generate_strategy_with_weather(
             performance_data, weather_data

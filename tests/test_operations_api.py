@@ -404,7 +404,7 @@ async def test_local_review_processing_never_calls_paid_fallback(monkeypatch):
     from app.services import sentiment_service
 
     monkeypatch.setattr(sentiment_service, "get_cached_sentiment_model", lambda: None)
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-key")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-key")
     with patch("app.services.ai_agent.process_review", AsyncMock()) as paid:
         result = await sentiment_service.predict_sentiment(
             "Excellent food", allow_external=False

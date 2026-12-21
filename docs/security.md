@@ -46,7 +46,7 @@ Three preset roles, enforced by server-side dependencies:
 
 - API keys and database credentials come from **environment variables** and are
   **never committed** to the repository.
-- AI provider credentials (Anthropic Claude) are read from the environment at
+- AI provider credentials (NVIDIA-hosted LLM) are read from the environment at
   runtime. Secret values are not written to logs.
 
 ## AI-specific safety (agentic features)

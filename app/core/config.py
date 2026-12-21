@@ -63,12 +63,12 @@ class Settings(BaseSettings):
             ip_network(value, strict=False)
         return values
 
-    @field_validator("anthropic_available_models")
+    @field_validator("nvidia_available_models")
     @classmethod
     def validate_available_models(cls, values):
         models = [value.strip() for value in values if value.strip()]
         if len(models) != len(values) or len(set(models)) != len(models):
-            raise ValueError("ANTHROPIC_AVAILABLE_MODELS must contain unique, non-empty model IDs.")
+            raise ValueError("NVIDIA_AVAILABLE_MODELS must contain unique, non-empty model IDs.")
         return models
 
     # ===== REFRESH-TOKEN COOKIE (httpOnly) =====
@@ -115,33 +115,27 @@ class Settings(BaseSettings):
     )
 
     # ===== AI/LLM CONFIGURATION (REQUIRED FOR AI FEATURES) =====
-    # Primary LLM is Anthropic Claude (default model: claude-opus-4-8).
-    # Supply credentials as EITHER an auth token (bearer — used by
-    # Anthropic-compatible gateway/proxy endpoints) OR an API key (x-api-key —
-    # used by the official Anthropic API).
-    anthropic_auth_token: Optional[str] = Field(
+    # LLM provider is NVIDIA (OpenAI-compatible NIM API at integrate.api.nvidia.com).
+    # Get a key at https://build.nvidia.com/ and set NVIDIA_API_KEY.
+    nvidia_api_key: Optional[str] = Field(
         default=None,
-        description="Anthropic bearer auth token (set via ANTHROPIC_AUTH_TOKEN). Used with gateway/proxy endpoints.",
+        description="NVIDIA API key (set via NVIDIA_API_KEY). Sent as a Bearer token.",
     )
-    anthropic_api_key: Optional[str] = Field(
-        default=None,
-        description="Anthropic API key for the official API (set via ANTHROPIC_API_KEY).",
+    nvidia_base_url: str = Field(
+        default="https://integrate.api.nvidia.com/v1",
+        description="Base URL of the OpenAI-compatible NVIDIA API (set via NVIDIA_BASE_URL).",
     )
-    anthropic_base_url: Optional[str] = Field(
-        default=None,
-        description="Override base URL for an Anthropic-compatible endpoint (set via ANTHROPIC_BASE_URL). Leave unset for the official Anthropic API.",
+    nvidia_model: str = Field(
+        default="meta/llama-3.3-70b-instruct",
+        description="NVIDIA model ID used by the AI agent (set via NVIDIA_MODEL).",
     )
-    anthropic_model: str = Field(
-        default="claude-opus-4-8",
-        description="Anthropic model ID used by the AI agent (set via ANTHROPIC_MODEL).",
-    )
-    anthropic_timeout_seconds: float = Field(default=40, gt=0, le=100)
-    anthropic_max_retries: int = Field(default=1, ge=0, le=5)
-    anthropic_available_models: list[str] = Field(
+    nvidia_timeout_seconds: float = Field(default=40, gt=0, le=100)
+    nvidia_max_retries: int = Field(default=1, ge=0, le=5)
+    nvidia_available_models: list[str] = Field(
         default_factory=lambda: [
-            "claude-opus-4-8",
-            "claude-sonnet-5",
-            "claude-haiku-4-5-20251001",
+            "meta/llama-3.3-70b-instruct",
+            "meta/llama-3.1-70b-instruct",
+            "meta/llama-3.1-8b-instruct",
         ]
     )
     ai_request_token_reservation: int = Field(default=24576, ge=1)
@@ -196,9 +190,9 @@ class Settings(BaseSettings):
 
     # ===== SECURITY & VALIDATION =====
     @property
-    def anthropic_credentials_present(self) -> bool:
-        """True when a usable Anthropic credential (token or API key) is set."""
-        return bool(self.anthropic_auth_token or self.anthropic_api_key)
+    def llm_credentials_present(self) -> bool:
+        """True when a usable NVIDIA credential (token or API key) is set."""
+        return bool(self.nvidia_api_key)
 
     @model_validator(mode="after")
     def reject_insecure_defaults(self):
@@ -241,12 +235,12 @@ class Settings(BaseSettings):
                     "non-wildcard origins in production."
                 )
         if self.environment != "development":
-            if not self.anthropic_credentials_present and (
+            if not self.llm_credentials_present and (
                 self.environment == "production" or not self.debug
             ):
                 raise ValueError(
-                    "Anthropic credentials must be set in a non-development "
-                    "environment (set ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY)."
+                    "NVIDIA credentials must be set in a non-development "
+                    "environment (set NVIDIA_API_KEY)."
                 )
 
     model_config = ConfigDict(

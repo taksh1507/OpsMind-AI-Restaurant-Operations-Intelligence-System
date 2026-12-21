@@ -1,14 +1,14 @@
 """Tenant Settings Model - Per-Restaurant Preferences
 
 Holds the owner-managed configuration for a single tenant (restaurant): which
-Claude model the AI agent should use, whether AI insights / weather-aware
+the LLM model the AI agent should use, whether AI insights / weather-aware
 reasoning are enabled, the default city used for weather lookups, and the
 restaurant's timezone.
 
 One row per tenant (1:1). Created lazily with sensible defaults the first time
 the owner opens the Settings page, so existing tenants don't need a data
 backfill. The AI-model default mirrors the process-wide configured model
-(settings.anthropic_model) so behaviour is unchanged until the owner picks
+(settings.nvidia_model) so behaviour is unchanged until the owner picks
 something else.
 """
 
@@ -33,7 +33,7 @@ class TenantSettings(BaseModel):
         nullable=False,
     )
 
-    # Claude model ID the AI agent uses for this tenant. Validated against the
+    # the LLM model ID the AI agent uses for this tenant. Validated against the
     # server's allow-list (see settings_service.AVAILABLE_MODELS) before it is
     # ever written, so this always holds a known-selectable value.
     ai_model: Mapped[str] = mapped_column(String(100), nullable=False)

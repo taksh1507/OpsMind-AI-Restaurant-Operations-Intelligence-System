@@ -101,10 +101,10 @@ def create_app() -> FastAPI:
 
     System Architecture:
         User → Authentication (JWT) → Multi-Tenant Isolation → Business Logic
-        → Claude AI Analysis → Database (PostgreSQL/SQLite)
+        → the LLM AI Analysis → Database (PostgreSQL/SQLite)
 
     Core Capabilities:
-        🤖 AI-Powered Analytics: Autonomous restaurant consultant via Anthropic Claude
+        🤖 AI-Powered Analytics: Autonomous restaurant consultant via NVIDIA-hosted LLM
         📊 Real-Time Insights: Revenue forecasting, staffing optimization, margin analysis
         💰 Profit Intelligence: Cost reduction recommendations, waste detection
         🎯 Agentic Learning Loop: Track, accept/reject, and verify AI recommendation impact
@@ -129,10 +129,10 @@ def create_app() -> FastAPI:
             "**AI-Powered Multi-Tenant SaaS for Restaurant Operations**\n\n"
             "OpsMind AI empowers restaurant owners with autonomous AI consulting, "
             "predictive analytics, and real-time operational intelligence. "
-            "By combining Claude AI reasoning with multi-tenant data isolation, "
+            "By combining the LLM AI reasoning with multi-tenant data isolation, "
             "we deliver context-aware recommendations that measure their real ROI.\n\n"
             "**Key Features:**\n"
-            "- 🤖 **AI Strategy Agent**: Automated business recommendations via Anthropic Claude\n"
+            "- 🤖 **AI Strategy Agent**: Automated business recommendations via NVIDIA-hosted LLM\n"
             "- 📈 **Revenue Forecasting**: Multi-day predictive sales with confidence scores\n"
             "- 💰 **Profit Optimization**: Margin analysis, cost reduction, pricing recommendations\n"
             "- 👥 **Labor Intelligence**: Staffing heatmaps and efficiency analysis\n"
@@ -142,7 +142,7 @@ def create_app() -> FastAPI:
             "- 🔒 **Multi-Tenant Security**: Complete tenant isolation with JWT authentication\n\n"
             "**Tech Stack:**\n"
             "Backend: FastAPI (async) | Database: PostgreSQL/SQLite | ORM: SQLAlchemy 2.0 | "
-            "AI: Anthropic Claude | Auth: JWT + Argon2/bcrypt | Analytics: NumPy/Pandas\n\n"
+            "AI: NVIDIA-hosted LLM | Auth: JWT + Argon2/bcrypt | Analytics: NumPy/Pandas\n\n"
             "**Live Demo:** Seed the database with `scripts/seed_data.py` to see AI analytics in action."
         ),
         contact={

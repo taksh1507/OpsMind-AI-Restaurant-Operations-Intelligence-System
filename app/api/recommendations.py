@@ -210,7 +210,7 @@ async def recommendation_summary(
         "accepted": counts.get("Accepted", 0),
         "rejected": counts.get("Rejected", 0),
         "verified": verified or 0,
-        "model": model or settings.anthropic_model,
+        "model": model or settings.nvidia_model,
     }
 
 

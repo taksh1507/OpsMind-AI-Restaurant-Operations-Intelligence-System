@@ -6,7 +6,7 @@
 [![TypeScript](https://img.shields.io/badge/typescript-5-3178C6?logo=typescript&logoColor=white)](frontend/tsconfig.json)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 
-**OpsMind AI is a multi-tenant restaurant operations intelligence platform — real-time sales tracking, XGBoost revenue forecasting, customer sentiment analysis, K-Means segmentation, and Anthropic Claude strategy briefings — with strict per-tenant data isolation.**
+**OpsMind AI is a multi-tenant restaurant operations intelligence platform — real-time sales tracking, XGBoost revenue forecasting, customer sentiment analysis, K-Means segmentation, and NVIDIA-hosted LLM strategy briefings — with strict per-tenant data isolation.**
 
 ---
 
@@ -17,7 +17,7 @@ Restaurant operators juggle sales, inventory, staffing, and customer feedback ac
 ## Project Objectives
 
 1. **Multi-tenancy by design** — every table is scoped by `tenant_id`; no cross-tenant data leakage.
-2. **Hard metrics locally, narrative via AI** — XGBoost/scikit-learn generate forecasts and sentiment scores; Anthropic Claude turns them into plain-language strategy.
+2. **Hard metrics locally, narrative via AI** — XGBoost/scikit-learn generate forecasts and sentiment scores; NVIDIA-hosted LLM turns them into plain-language strategy.
 3. **On-demand retraining** — versioned model artifacts with manifest tracking and rolling backtests.
 4. **Operable locally and deployable** — FastAPI backend + Next.js frontend, Docker compose, SQLite default for local dev.
 
@@ -26,9 +26,9 @@ Restaurant operators juggle sales, inventory, staffing, and customer feedback ac
 - **Multi-tenancy & RBAC** — JWT auth; three-tier roles (OWNER, MANAGER, STAFF); all queries scoped to the caller's tenant
 - **Sales tracking** — CSV upload (`POST /api/v1/data/upload-sales`) with row-level validation and transactional inserts
 - **Revenue forecasting** — XGBoost regressor predicts 3-day revenue; retrain on demand via `POST /api/v1/ml/retrain`
-- **Customer sentiment** — TF-IDF + Logistic Regression classifier on reviews, with Claude/heuristic fallback when the model is absent
+- **Customer sentiment** — TF-IDF + Logistic Regression classifier on reviews, with the LLM/heuristic fallback when the model is absent
 - **Customer segmentation** — K-Means clustering mapped to personas (VIP, At-Risk, Big Spender, Occasional)
-- **AI strategy briefing** — Anthropic Claude translates ML outputs into pricing/labor/menu recommendations
+- **AI strategy briefing** — NVIDIA-hosted LLM translates ML outputs into pricing/labor/menu recommendations
 - **Dashboards** — Next.js App Router UI with Recharts visualizations (revenue, top items, sentiment)
 - **Model governance** — versioned `.joblib` artifacts, `manifest.json` per tenant, rolling 8-week backtest vs. naive baseline
 
@@ -42,7 +42,7 @@ Restaurant operators juggle sales, inventory, staffing, and customer feedback ac
 | Forecasting | XGBoost | 3-day revenue prediction |
 | Sentiment | scikit-learn TF-IDF + Logistic Regression | Review classification |
 | Segmentation | scikit-learn K-Means | Customer personas |
-| Strategy | Anthropic Claude | Narrative advice from metrics |
+| Strategy | NVIDIA-hosted LLM | Narrative advice from metrics |
 | Frontend | Next.js 16, React 19, Tailwind CSS | App Router dashboard |
 | Charts | Recharts | Revenue, top items, sentiment visuals |
 | Data fetching | Axios + SWR | Authenticated client with caching |
@@ -66,7 +66,7 @@ flowchart TB
         Forecast["Forecast service (XGBoost)"]
         Sentiment["Sentiment service (sklearn)"]
         Persona["Persona engine (K-Means)"]
-        Strategy["AI agent briefing (Claude)"]
+        Strategy["AI agent briefing (the LLM)"]
     end
 
     subgraph Models["Versioned model artifacts"]
@@ -90,7 +90,7 @@ flowchart TB
 ```
 
 - **Tenant isolation:** every model/table read is scoped by `tenant_id`; the scheduler retrains per tenant only when new sales exist since `manifest.json`'s `last_trained`.
-- **Model serving:** `get_latest_model_path()` consults `manifest.json`, falls back to the pinned default (`forecast_v1.pkl`, `segments_v1.pkl`) if missing; sentiment degrades gracefully to Claude/heuristics when `sentiment_v1.pkl` is absent.
+- **Model serving:** `get_latest_model_path()` consults `manifest.json`, falls back to the pinned default (`forecast_v1.pkl`, `segments_v1.pkl`) if missing; sentiment degrades gracefully to the LLM/heuristics when `sentiment_v1.pkl` is absent.
 - **Deterministic output:** NaN/Infinity metrics are coerced to `null` in retraining responses so a successful retrain never becomes a 500.
 
 ## Repository Structure
@@ -131,7 +131,7 @@ DEBUG=True
 ENVIRONMENT=development
 
 # AI/ML APIs
-ANTHROPIC_API_KEY=<your-anthropic-key>   # strategy briefings; unset = heuristic fallback only
+NVIDIA_API_KEY=<your-nvidia-api-key>   # strategy briefings; unset = heuristic fallback only
 OPENWEATHER_API_KEY=<your-openweather-key>
 
 # Application
@@ -140,7 +140,7 @@ APP_VERSION=1.0.0
 CORS_ORIGINS=["http://localhost:3000", "http://localhost:8000"]
 ```
 
-`SECRET_KEY` is required; `ANTHROPIC_API_KEY` is optional — strategy endpoints degrade to heuristic advice when unset. `.env` is gitignored and must never be committed.
+`SECRET_KEY` is required; `NVIDIA_API_KEY` is optional — strategy endpoints degrade to heuristic advice when unset. `.env` is gitignored and must never be committed.
 
 ## Getting Started
 
@@ -178,7 +178,7 @@ npm run dev        # http://localhost:3000
 - [Operational data entry](docs/operational-data-entry.md) — customers, reviews, recipes, staffing, waste
 - [Customer tenant migration](docs/customer-tenant-migration.md) — moving existing customers to per-tenant scope
 
-Claude: set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` (see `.env.example`); tenant AI settings may override the model. Sales are stored and reported in INR; growth is unavailable when the previous period is zero, and gross profit uses current menu costs and excludes operating expenses. Missing tenant model reports return an empty-state response, never shared sample metrics.
+LLM: set `NVIDIA_API_KEY` and `NVIDIA_MODEL` (see `.env.example`); tenant AI settings may override the model. Sales are stored and reported in INR; growth is unavailable when the previous period is zero, and gross profit uses current menu costs and excludes operating expenses. Missing tenant model reports return an empty-state response, never shared sample metrics.
 
 ## ML Models & Evaluation
 
@@ -187,7 +187,7 @@ Claude: set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` (see `.env.example`); tena
 | Revenue forecaster | XGBoost Regressor | 3-day sales forecast | `models/<tenant>/forecast_vN.pkl` |
 | Customer segmentation | K-Means | Persona clustering | `models/<tenant>/segments_vN.pkl` |
 | Sentiment classifier | TF-IDF + Logistic Regression | Review polarity | `models/sentiment_v1.pkl` |
-| Strategy reasoning | Anthropic Claude | Narrative advice | API call (no artifact) |
+| Strategy reasoning | NVIDIA-hosted LLM | Narrative advice | API call (no artifact) |
 
 Model artifacts are versioned per tenant; retraining increments the version and rewrites `manifest.json`. Old versions are retained so rollback is manual but possible.
 
@@ -215,7 +215,7 @@ cd frontend && npm ci && npm run build
 ## Known Limitations
 
 1. **SQLite default** — fine for local dev/single-instance; production needs a durable PostgreSQL volume (ephemeral serverless storage will lose the DB on redeploy).
-2. **Claude optional** — strategy briefings fall back to heuristics when `ANTHROPIC_API_KEY` is unset; this is by design, not a defect.
+2. **LLM optional** — strategy briefings fall back to heuristics when `NVIDIA_API_KEY` is unset; this is by design, not a defect.
 3. **No frontend test suite** — backend is fully tested; the Next.js dashboard has build verification but no unit/e2e tests yet.
 4. **Redis for multi-worker rate limits** — auth rate limiting uses Redis across workers when `REDIS_URL` is set, otherwise a bounded in-memory store; set `TRUSTED_PROXIES` when behind a reverse proxy.
 5. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; pinned checkpoints are committed, future heavyweights should use Git LFS or Releases.

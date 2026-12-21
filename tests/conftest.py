@@ -44,10 +44,9 @@ def isolated_artifacts(tmp_path, monkeypatch):
     # A developer's .env must never turn offline tests into paid AI requests.
     from app.core.config import settings
 
-    for name in ("ANTHROPIC_AUTH_TOKEN", "ANTHROPIC_API_KEY"):
+    for name in ("NVIDIA_API_KEY",):
         monkeypatch.delenv(name, raising=False)
-    monkeypatch.setattr(settings, "anthropic_auth_token", None)
-    monkeypatch.setattr(settings, "anthropic_api_key", None)
+    monkeypatch.setattr(settings, "nvidia_api_key", None)
 
     # No test can inherit another test's lockout or use a developer Redis URL.
     from app.core import rate_limit

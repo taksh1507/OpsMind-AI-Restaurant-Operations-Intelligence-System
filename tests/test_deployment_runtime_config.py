@@ -31,7 +31,7 @@ async def test_sqlite_uses_static_pool_and_postgres_uses_bounded_queue_pool(monk
     await database.close_db()
 
 
-def test_anthropic_client_uses_timeout_and_bounded_retries(monkeypatch):
+def test_nvidia_client_uses_timeout_and_bounded_retries(monkeypatch):
     from app.services import ai_agent
 
     captured = {}
@@ -40,14 +40,13 @@ def test_anthropic_client_uses_timeout_and_bounded_retries(monkeypatch):
         def __init__(self, **kwargs):
             captured.update(kwargs)
 
-    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.delenv("ANTHROPIC_AUTH_TOKEN", raising=False)
-    monkeypatch.delenv("ANTHROPIC_BASE_URL", raising=False)
-    monkeypatch.setattr(settings, "anthropic_api_key", "test-key")
-    monkeypatch.setattr(settings, "anthropic_auth_token", None)
-    monkeypatch.setattr(ai_agent, "Anthropic", ClientStub)
+    monkeypatch.delenv("NVIDIA_API_KEY", raising=False)
+    monkeypatch.delenv("NVIDIA_BASE_URL", raising=False)
+    monkeypatch.setattr(settings, "nvidia_api_key", "test-key")
+    monkeypatch.setattr(ai_agent, "NvidiaClient", ClientStub)
 
     ai_agent.AIConsultant()
 
-    assert captured["timeout"] == settings.anthropic_timeout_seconds
-    assert captured["max_retries"] == settings.anthropic_max_retries
+    assert captured["timeout"] == settings.nvidia_timeout_seconds
+    assert captured["api_key"] == "test-key"
+    assert captured["max_retries"] == settings.nvidia_max_retries

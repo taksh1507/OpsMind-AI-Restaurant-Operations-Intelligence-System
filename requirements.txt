@@ -26,7 +26,6 @@ pydantic-settings==2.16.0
 python-dotenv==1.2.4
 
 # AI & Reasoning
-anthropic==1.15.0
 
 # Data Analytics & ML
 # Explicit numerical versions retain Python 3.11 deployment compatibility.

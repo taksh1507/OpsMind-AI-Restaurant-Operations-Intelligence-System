@@ -5,7 +5,7 @@
 ## What it does
 
 OpsMind's smart features (your daily tip, forecasts, margin advice, review
-replies) are powered by Claude AI. Every time one of them runs, it uses a small
+replies) are powered by the LLM. Every time one of them runs, it uses a small
 amount of AI — measured in **tokens** (think of tokens as the "words" the AI
 reads and writes). This feature keeps those costs visible and under control:
 
@@ -34,7 +34,7 @@ These AI features record usage:
 Things that **don't** cost tokens (and so don't count):
 
 - The **customer persona / VIP briefing**, which is computed locally from your
-  own data (no Claude call).
+  own data (no LLM call).
 - A **cached** briefing — if the same briefing was generated recently, OpsMind
   reuses it instead of calling the AI again, so it costs nothing.
 

@@ -534,7 +534,7 @@ async def get_ai_briefing(
 ):
     """Get AI-powered strategic briefing for the restaurant.
 
-    This endpoint leverages Anthropic Claude to analyze restaurant performance
+    This endpoint leverages NVIDIA-hosted LLM to analyze restaurant performance
     and provide expert recommendations. It's the "consultant" that tells
     the owner exactly what to do to improve their business.
 
@@ -1146,12 +1146,12 @@ async def get_reputation_analytics(
                 }
             )
 
-        # Generate AI response draft for the latest negative review using Claude
+        # Generate AI response draft for the latest negative review using the LLM
         response_draft = None
         if negative_reviews:
             latest_negative, latest_pred = negative_reviews[0]
 
-            # If not already processed, process it now (Claude drafts the response)
+            # If not already processed, process it now (the LLM drafts the response)
             if not latest_negative.action_item or not latest_negative.ai_summary:
                 from app.services.ai_agent import process_review
 
@@ -1579,7 +1579,7 @@ async def get_daily_tip(
                 detail="No city set. Pass ?city=... or set a default city in Settings.",
             )
 
-        # Which Claude model this tenant chose for AI calls.
+        # Which the LLM model this tenant chose for AI calls.
         ai_model = prefs.ai_model
 
         # Fetch current weather

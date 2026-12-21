@@ -9,7 +9,7 @@ ports are published to the host.
 
 Copy `.env.example` to `.env`, then set a strong `DB_PASSWORD`, update the
 credentials in `DATABASE_URL` (URL-encode reserved characters), a random
-`SECRET_KEY` of at least 32 characters, an Anthropic API key or gateway token,
+`SECRET_KEY` of at least 32 characters, an NVIDIA API key,
 and the real frontend origin in `CORS_ORIGINS`. Set `NEXT_PUBLIC_API_URL` to
 the API address a user's browser can reach, including `/api/v1`. For example,
 use `https://api.example.com/api/v1` behind a TLS reverse proxy. Do not use a

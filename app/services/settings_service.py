@@ -1,13 +1,13 @@
 """Tenant Settings Service
 
-Owner-managed, per-tenant AI/operational preferences: which Claude model the AI
+Owner-managed, per-tenant AI/operational preferences: which the LLM model the AI
 agent uses, whether AI insights and weather-aware reasoning are enabled, the
 default city for weather lookups, and the restaurant's timezone (plus the
 editable restaurant name, which lives on the Tenant row itself).
 
 Settings rows are created lazily with sensible defaults the first time they are
 read, so existing tenants need no data backfill. The AI-model default mirrors
-the process-wide configured model (settings.anthropic_model), keeping behaviour
+the process-wide configured model (settings.nvidia_model), keeping behaviour
 unchanged until an owner picks something else.
 """
 
@@ -21,28 +21,28 @@ from app.models import Tenant, TenantSettings
 
 
 _MODEL_DESCRIPTIONS = {
-    "claude-opus-4-8": ("Claude Opus 4.8", "Most capable model for deep operational analysis."),
-    "claude-sonnet-5": ("Claude Sonnet 5", "Balanced speed and capability for everyday insights."),
-    "claude-haiku-4-5-20251001": ("Claude Haiku 4.5", "Fast, economical model for high-volume use."),
+    "meta/llama-3.3-70b-instruct": ("Llama 3.3 70B", "Most capable model for deep operational analysis."),
+    "meta/llama-3.1-70b-instruct": ("Llama 3.1 70B", "Balanced speed and capability for everyday insights."),
+    "meta/llama-3.1-8b-instruct": ("Llama 3.1 8B", "Fast, economical model for high-volume use."),
 }
 
 
 def _default_model() -> str:
     """The process-wide configured model, used as the per-tenant default."""
-    return settings.anthropic_model or "claude-opus-4-8"
+    return settings.nvidia_model or "meta/llama-3.3-70b-instruct"
 
 
 def available_models() -> list[dict]:
     """Return the selectable models, guaranteeing the configured default is present.
 
-    ANTHROPIC_AVAILABLE_MODELS controls the selectable list. The configured
+    NVIDIA_AVAILABLE_MODELS controls the selectable list. The configured
     process default is included and moved to the front if it is absent.
     """
     default_id = _default_model()
     models = []
-    for model_id in settings.anthropic_available_models:
+    for model_id in settings.nvidia_available_models:
         label, description = _MODEL_DESCRIPTIONS.get(
-            model_id, (model_id, "Configured Anthropic model.")
+            model_id, (model_id, "Configured NVIDIA model.")
         )
         models.append({"id": model_id, "label": label, "description": description})
     if not any(m["id"] == default_id for m in models):

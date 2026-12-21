@@ -5,7 +5,7 @@
 ## What it does
 
 Every restaurant controls its own AI behavior from **Settings**. You pick which
-Claude model does the analysis, turn AI insights and weather signals on or off,
+the LLM model does the analysis, turn AI insights and weather signals on or off,
 and set your default city and timezone. Every AI feature — the daily tip,
 forecasts, margin analysis — honors these choices immediately.
 

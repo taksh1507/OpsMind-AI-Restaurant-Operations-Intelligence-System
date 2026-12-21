@@ -11,7 +11,7 @@ Status: ✅ shipped · 🔜 next · ⏳ planned · 🔑 needs external account/k
   one-time temporary passwords, forced password change on first login, and
   Owner/Manager/Staff role presets.
 - ✅ **Phase 3 — AI & model preferences.** Per-tenant settings: choose the
-  Claude model, toggle AI insights and weather signals, set default city and
+  the LLM model, toggle AI insights and weather signals, set default city and
   timezone. Analytics and the daily tip honor these preferences.
 - ✅ **Phase 4 — AI usage metering + guardrails.** Every AI call's token use is
   metered per restaurant, a monthly cap is enforced (over-cap requests get a
@@ -25,7 +25,7 @@ Each phase is built and verified independently, then documented in
 
 - 🔜 **Phase 5 — "Ask OpsMind" assistant (agentic AI).** A conversational
   assistant that can pull your own sales, menu, weather, reviews, and forecasts
-  to answer open questions ("why did revenue dip last week?"). Built on Claude
+  to answer open questions ("why did revenue dip last week?"). Built on LLM
   tool-use, tenant-scoped and read-only, streamed live. *(Depends on Phase 4.)*
 - ⏳ **Phase 6 — Autonomous nightly ops agent.** Runs on a schedule to spot
   anomalies (revenue dips, margin alerts, bad reviews) and post a morning

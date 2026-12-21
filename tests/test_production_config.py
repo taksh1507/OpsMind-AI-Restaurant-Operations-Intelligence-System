@@ -18,7 +18,7 @@ from app.core.config import Settings
 def clean_config_environment(monkeypatch):
     for name in (
         "ENVIRONMENT", "SECRET_KEY", "COOKIE_SECURE", "CORS_ORIGINS", "DEBUG",
-        "ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN",
+        "NVIDIA_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
 
@@ -29,7 +29,7 @@ def production_settings(**overrides):
         secret_key="a-secure-test-secret-with-at-least-32-characters",
         cookie_secure=True,
         cors_origins=["https://restaurant.example"],
-        anthropic_api_key="test-only-no-network",
+        nvidia_api_key="test-only-no-network",
     )
     values.update(overrides)
     return Settings(_env_file=None, **values)
@@ -67,8 +67,8 @@ def test_production_rejects_insecure_cookie():
 
 @pytest.mark.parametrize("debug", [False, True])
 def test_existing_production_ai_credential_requirement_is_preserved(debug):
-    with pytest.raises(ValidationError, match="Anthropic credentials must"):
-        production_settings(anthropic_api_key=None, debug=debug)
+    with pytest.raises(ValidationError, match="NVIDIA credentials must"):
+        production_settings(nvidia_api_key=None, debug=debug)
 
 
 @pytest.mark.parametrize("origins", [[], [""], [" "], ["*"],
@@ -82,7 +82,7 @@ def test_production_requires_explicit_cors():
     with pytest.raises(ValidationError, match="CORS_ORIGINS must"):
         Settings(
             _env_file=None, environment="production", secret_key="x" * 32,
-            cookie_secure=True, anthropic_api_key="test-only",
+            cookie_secure=True, nvidia_api_key="test-only",
         )
 
 
@@ -91,7 +91,7 @@ def test_production_config_loads_from_environment(monkeypatch):
     monkeypatch.setenv("SECRET_KEY", "x" * 32)
     monkeypatch.setenv("COOKIE_SECURE", "true")
     monkeypatch.setenv("CORS_ORIGINS", '["https://restaurant.example"]')
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "test-only")
+    monkeypatch.setenv("NVIDIA_API_KEY", "test-only")
     config = Settings(_env_file=None)
     assert config.cookie_secure is True
     assert config.cors_origins == ["https://restaurant.example"]
@@ -111,7 +111,7 @@ def test_invalid_production_secret_prevents_app_import(secret):
     env.update(
         ENVIRONMENT="production", SECRET_KEY=secret, COOKIE_SECURE="true",
         CORS_ORIGINS='["https://restaurant.example"]',
-        ANTHROPIC_API_KEY="test-only",
+        NVIDIA_API_KEY="test-only",
         PYTHONPATH=str(Path(__file__).resolve().parents[1]),
     )
     result = subprocess.run(

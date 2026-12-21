@@ -1,12 +1,12 @@
-"""AI Usage Model - Per-tenant metering of Claude API token consumption.
+"""AI Usage Model - Per-tenant metering of the LLM API token consumption.
 
 Phase 4: AI usage metering + guardrails.
 
-Every billable AI call (one Anthropic ``messages.create`` request) records one row
+Every billable AI call (one NVIDIA chat-completions request) records one row
 here so an Owner can see how much AI their restaurant is using and so the system
 can enforce a monthly per-tenant token cap. Rows are written by
 ``app.services.ai_usage_service`` using token counts captured at the single
-Anthropic adapter chokepoint in ``app.services.ai_agent``.
+NVIDIA adapter chokepoint in ``app.services.ai_agent``.
 
 Notes:
 - The ``ai_usage`` table is installed by Alembic. ``ai_usage_budgets`` holds
@@ -36,10 +36,10 @@ class AIUsage(BaseModel):
     # Used for the per-feature breakdown in the Owner usage view.
     feature: Mapped[str] = mapped_column(String(50), nullable=False, default="unknown")
 
-    # The resolved Claude model ID that served the request (e.g. "claude-opus-4-8").
+    # The resolved the LLM model ID that served the request (e.g. "meta/llama-3.3-70b-instruct").
     model: Mapped[str] = mapped_column(String(100), nullable=False, default="unknown")
 
-    # Token counts reported by the Anthropic API for this single call.
+    # Token counts reported by the NVIDIA API for this single call.
     input_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     output_tokens: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     # Denormalized sum (input + output) so cap enforcement can SUM a single column.

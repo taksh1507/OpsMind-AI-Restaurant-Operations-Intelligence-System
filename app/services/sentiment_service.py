@@ -2,7 +2,7 @@
 
 Provides local sentiment prediction using the trained TF-IDF + Logistic
 Regression classifier, caching loaded models in-memory with a 1-hour TTL,
-and falling back gracefully to Claude or keyword heuristics if model is absent.
+and falling back gracefully to the LLM or keyword heuristics if model is absent.
 """
 
 from app.core.time_utils import utc_now
@@ -94,7 +94,7 @@ def get_heuristic_sentiment(text: str) -> tuple[str, float]:
 
 
 async def predict_sentiment(text: str, *, allow_external: bool = True) -> Dict[str, Any]:
-    """Predict review sentiment using the local classifier, with Claude and heuristic fallbacks.
+    """Predict review sentiment using the local classifier, with the LLM and heuristic fallbacks.
     
     Args:
         text: Review comment text
@@ -123,13 +123,8 @@ async def predict_sentiment(text: str, *, allow_external: bool = True) -> Dict[s
         except Exception as e:
             _module_logger.info(" ".join(str(value) for value in [f"Prediction failed with local model, falling back: {e}"]))
             
-    # Fallback 1: Claude (Anthropic) via the AI agent
-    api_key = (
-        os.getenv("ANTHROPIC_AUTH_TOKEN")
-        or os.getenv("ANTHROPIC_API_KEY")
-        or getattr(settings, "anthropic_auth_token", None)
-        or getattr(settings, "anthropic_api_key", None)
-    )
+    # Fallback 1: the LLM (NVIDIA) via the AI agent
+    api_key = os.getenv("NVIDIA_API_KEY") or getattr(settings, "nvidia_api_key", None)
     if api_key and allow_external:
         try:
             from app.services.ai_agent import process_review
@@ -147,10 +142,10 @@ async def predict_sentiment(text: str, *, allow_external: bool = True) -> Dict[s
                     "label": label,
                     "confidence": 100.0,
                     "score": score,
-                    "model_used": "claude_fallback"
+                    "model_used": "llm_fallback"
                 }
         except Exception as e:
-            _module_logger.info(" ".join(str(value) for value in [f"Claude fallback failed: {e}"]))
+            _module_logger.info(" ".join(str(value) for value in [f"the LLM fallback failed: {e}"]))
             
     # Fallback 2: Local keyword heuristic
     label, score = get_heuristic_sentiment(text)

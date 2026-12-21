@@ -4,7 +4,7 @@ Phase 4: AI usage metering + guardrails.
 
 This module ties together three things:
 
-1. **Capture** — token counts collected at the Anthropic adapter chokepoint via
+1. **Capture** — token counts collected at the NVIDIA adapter chokepoint via
    ``app.services.ai_agent.capture_usage`` (a context-local sink).
 2. **Record** — one ``AIUsage`` row per billable call, scoped to a tenant.
 3. **Enforce** — atomically reserve a per-tenant monthly token budget before a

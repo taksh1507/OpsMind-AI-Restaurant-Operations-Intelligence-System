@@ -76,7 +76,7 @@ Margin costs use current ingredient costs; staffing costs use current hourly
 rates. They are estimates rather than immutable historical cost accounting.
 AI narratives and forecasts still require their respective credentials or
 trained models. API-to-analytics regression tests mock AI calls, while checking
-the real database calculations. No live Anthropic verification is claimed.
+the real database calculations. No live NVIDIA verification is claimed.
 
 Sustainability exposes actual waste costs and normalizes `kg` and `g` to kg.
 Other units remain included in waste costs and log counts, but are excluded
