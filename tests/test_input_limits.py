@@ -269,7 +269,7 @@ async def test_caught_error_is_safe_and_logged(api, caplog):
     assert "private-gateway-url" in caplog.text
 
 
-async def test_sales_relationship_loading_uses_two_queries(api, db_session):
+async def test_sales_listing_avoids_n_plus_one_queries(api, db_session):
     client, item, _ = api
     for _ in range(3):
         assert (
@@ -289,7 +289,8 @@ async def test_sales_relationship_loading_uses_two_queries(api, db_session):
         response = await client.get("/api/v1/sales")
         assert response.status_code == 200 and len(response.json()) == 3
         assert (
-            len([s for s in statements if s.lstrip().upper().startswith("SELECT")]) == 2
+            # total count + one page of sales + one batched load of all line items
+            len([s for s in statements if s.lstrip().upper().startswith("SELECT")]) == 3
         )
     finally:
         event.remove(engine, "before_cursor_execute", record)

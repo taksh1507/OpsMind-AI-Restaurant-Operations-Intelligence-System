@@ -146,3 +146,26 @@ apiClient.interceptors.response.use(
 )
 
 export default apiClient
+
+/**
+ * Fetch every page of a paginated list endpoint.
+ *
+ * List endpoints cap each response (default 100, max 200 rows) and report the
+ * full size in the X-Total-Count header. Without paging through them, a
+ * restaurant with more rows than the cap would silently see a truncated list.
+ */
+export async function fetchAllPages<T>(
+  path: string,
+  params: Record<string, unknown> = {},
+  pageSize = 200,
+): Promise<T[]> {
+  const rows: T[] = []
+  for (let offset = 0; ; offset += pageSize) {
+    const response = await apiClient.get<T[]>(path, {
+      params: { ...params, limit: pageSize, offset },
+    })
+    rows.push(...response.data)
+    const total = Number(response.headers['x-total-count'] ?? 0)
+    if (response.data.length < pageSize || rows.length >= total) return rows
+  }
+}

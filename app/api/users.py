@@ -13,7 +13,8 @@ owner's hands (the product's "owner creates staff and their access" model).
 
 from app.core.errors import safe_error_detail
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from app.api.pagination import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
@@ -34,11 +35,14 @@ router = APIRouter(prefix="/users", tags=["users"])
 async def list_team(
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
     current_user: User = Depends(get_current_manager),
     db: AsyncSession = Depends(get_db),
 ):
     """List everyone on the current tenant's team (owner + managers can view)."""
-    return await user_service.list_team_members(db, current_user.tenant_id, limit=limit, offset=offset)
+    return await paginate(
+        db, user_service.team_members_query(current_user.tenant_id), response, limit, offset
+    )
 
 
 @router.post(

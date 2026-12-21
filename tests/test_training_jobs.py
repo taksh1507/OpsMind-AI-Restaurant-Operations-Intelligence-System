@@ -86,6 +86,9 @@ async def test_second_request_while_running_is_409(jobs, monkeypatch):
     monkeypatch.setattr(training, "run_training", slow)
     first = await client.post("/api/v1/ml/retrain")
     assert first.status_code == 202
+    # Wait for the worker to commit "running" so the 409 path's rollback (which
+    # shares SQLite's single test connection) cannot discard it.
+    await wait_for(client, first.json()["job_id"], {"running"})
     second = await client.post("/api/v1/ml/retrain")
     assert second.status_code == 409
     assert first.json()["job_id"] in second.json()["detail"]

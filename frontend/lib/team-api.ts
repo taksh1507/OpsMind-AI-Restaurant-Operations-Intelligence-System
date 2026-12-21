@@ -3,7 +3,7 @@
 // app/api/users.py and app/api/auth.py. Create/update/delete require OWNER
 // server-side; listing allows OWNER or MANAGER.
 
-import apiClient from './api-client'
+import apiClient, { fetchAllPages } from './api-client'
 import type {
   TeamMember,
   CreateTeamMemberInput,
@@ -13,8 +13,7 @@ import type {
 } from '@/types/team'
 
 export async function fetchTeam(): Promise<TeamMember[]> {
-  const { data } = await apiClient.get<TeamMember[]>('/users')
-  return data
+  return fetchAllPages<TeamMember>('/users')
 }
 
 export async function createTeamMember(

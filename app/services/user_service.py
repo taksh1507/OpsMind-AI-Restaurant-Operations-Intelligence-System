@@ -41,6 +41,11 @@ async def _get_tenant_user(
     return result.scalar_one_or_none()
 
 
+def team_members_query(tenant_id: int):
+    """Stable-ordered query of every user in the tenant (oldest first)."""
+    return select(User).where(User.tenant_id == tenant_id).order_by(User.created_at, User.id)
+
+
 async def list_team_members(
     session: AsyncSession, tenant_id: int, *, limit: int = 100, offset: int = 0
 ) -> Sequence[User]:
@@ -48,7 +53,7 @@ async def list_team_members(
     result = await session.execute(
         select(User)
         .where(User.tenant_id == tenant_id)
-        .order_by(User.created_at)
+        .order_by(User.created_at, User.id)
         .limit(limit).offset(offset)
     )
     return result.scalars().all()

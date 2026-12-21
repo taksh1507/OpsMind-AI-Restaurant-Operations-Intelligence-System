@@ -8,6 +8,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_manager, get_current_user
+from app.api.pagination import paginate
 from app.core.time_utils import utc_now
 from app.database import get_db
 from app.models import Customer, Ingredient, MenuItem, Recipe, Review, Sale, User
@@ -85,15 +86,11 @@ def register_crud(path, model, input_schema, output_schema, *, public_read=False
         db: AsyncSession = Depends(get_db),
         limit: int = Query(50, ge=1, le=200),
         offset: int = Query(0, ge=0),
+        response: Response = None,
     ):
-        return (
-            await db.scalars(
-                owned_query(model, user.tenant_id)
-                .order_by(model.id)
-                .limit(limit)
-                .offset(offset)
-            )
-        ).all()
+        return await paginate(
+            db, owned_query(model, user.tenant_id).order_by(model.id), response, limit, offset
+        )
 
     async def reading(
         record_id: int,
@@ -232,12 +229,8 @@ async def list_reviews(
     db: AsyncSession = Depends(get_db),
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
 ):
-    return (
-        await db.scalars(
-            owned_query(Review, user.tenant_id)
-            .order_by(Review.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
-    ).all()
+    return await paginate(
+        db, owned_query(Review, user.tenant_id).order_by(Review.id.desc()), response, limit, offset
+    )

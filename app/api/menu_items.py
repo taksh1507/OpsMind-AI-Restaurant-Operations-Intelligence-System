@@ -4,7 +4,8 @@ Handles CRUD operations for menu items with cross-tenant security validation.
 Uses get_current_user dependency to ensure tenant isolation.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from app.api.pagination import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -132,6 +133,7 @@ async def list_menu_items(
     include_unavailable: bool = False,
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -174,12 +176,9 @@ async def list_menu_items(
 
             query = query.where(MenuItem.category_id == category_id)
         
-        query = query.order_by(MenuItem.created_at)
-        
-        result = await db.execute(query.limit(limit).offset(offset))
-        items = result.scalars().all()
-        
-        return items
+        query = query.order_by(MenuItem.created_at, MenuItem.id)
+
+        return await paginate(db, query, response, limit, offset)
     
     except HTTPException:
         raise

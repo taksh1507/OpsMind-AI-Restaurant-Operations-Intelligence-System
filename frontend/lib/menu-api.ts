@@ -2,7 +2,7 @@
 // scoped CRUD endpoints in app/api/categories.py and app/api/menu_items.py.
 // Write operations (create/update/delete) require OWNER or MANAGER server-side.
 
-import apiClient from './api-client'
+import apiClient, { fetchAllPages } from './api-client'
 import type {
   Category,
   CategoryInput,
@@ -13,10 +13,7 @@ import type {
 // --- Categories ---
 
 export async function fetchCategories(includeInactive = true): Promise<Category[]> {
-  const { data } = await apiClient.get<Category[]>('/categories', {
-    params: { include_inactive: includeInactive },
-  })
-  return data
+  return fetchAllPages<Category>('/categories', { include_inactive: includeInactive })
 }
 
 export async function createCategory(input: CategoryInput): Promise<Category> {
@@ -39,10 +36,7 @@ export async function deleteCategory(id: number): Promise<void> {
 // --- Menu items ---
 
 export async function fetchMenuItems(includeUnavailable = true): Promise<MenuItem[]> {
-  const { data } = await apiClient.get<MenuItem[]>('/menu-items', {
-    params: { include_unavailable: includeUnavailable },
-  })
-  return data
+  return fetchAllPages<MenuItem>('/menu-items', { include_unavailable: includeUnavailable })
 }
 
 export async function createMenuItem(input: MenuItemInput): Promise<MenuItem> {

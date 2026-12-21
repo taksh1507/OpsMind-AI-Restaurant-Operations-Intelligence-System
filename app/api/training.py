@@ -249,7 +249,7 @@ async def get_training_job(
     job = await db.scalar(
         select(TrainingJob).where(
             TrainingJob.id == job_id, TrainingJob.tenant_id == current_user.tenant_id
-        )
+        ).execution_options(populate_existing=True)
     )
     if job is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Training job not found.")
@@ -268,8 +268,9 @@ async def list_training_jobs(
         await db.scalars(
             select(TrainingJob)
             .where(TrainingJob.tenant_id == current_user.tenant_id)
-            .order_by(TrainingJob.created_at.desc())
+            .order_by(TrainingJob.created_at.desc(), TrainingJob.id.desc())
             .limit(limit)
+            .execution_options(populate_existing=True)
         )
     ).all()
     return [_serialize(job) for job in rows]

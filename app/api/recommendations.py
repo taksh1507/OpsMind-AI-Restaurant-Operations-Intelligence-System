@@ -7,7 +7,8 @@ All endpoints are scoped to the authenticated user's tenant.
 
 from app.core.errors import safe_error_detail
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from app.api.pagination import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, and_, func
 from datetime import datetime, timezone
@@ -124,6 +125,7 @@ async def list_recommendations(
     category_filter: Optional[str] = None,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
 ):
     """List all recommendations for the authenticated user's tenant.
 
@@ -132,7 +134,7 @@ async def list_recommendations(
         db: Database session (injected)
         status_filter: Filter by status (Pending, Accepted, Rejected)
         category_filter: Filter by category
-        limit: Maximum number of results (default 50, max 100)
+        limit: Maximum number of results (default 50, max 200)
 
     Returns:
         List of recommendations matching filters
@@ -157,12 +159,8 @@ async def list_recommendations(
         # Order by created_at descending (newest first)
         from sqlalchemy import desc
 
-        query = (
-            query.order_by(desc(Recommendation.created_at)).limit(limit).offset(offset)
-        )
-
-        result = await db.execute(query)
-        recommendations = result.scalars().all()
+        query = query.order_by(desc(Recommendation.created_at), desc(Recommendation.id))
+        recommendations = await paginate(db, query, response, limit, offset)
 
         return [RecommendationResponse.model_validate(rec) for rec in recommendations]
 

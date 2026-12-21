@@ -4,7 +4,8 @@ Handles CRUD operations for menu categories.
 Uses get_current_user dependency to ensure tenant isolation.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from app.api.pagination import paginate
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select
 
@@ -73,6 +74,7 @@ async def list_categories(
     include_inactive: bool = False,
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db)
 ):
@@ -100,15 +102,12 @@ async def list_categories(
         query = (
             select(Category)
             .where(Category.tenant_id == current_user.tenant_id)
-            .order_by(Category.created_at)
+            .order_by(Category.created_at, Category.id)
         )
         if not include_inactive:
             query = query.where(Category.is_active == True)
 
-        result = await db.execute(query.limit(limit).offset(offset))
-
-        categories = result.scalars().all()
-        return categories
+        return await paginate(db, query, response, limit, offset)
     
     except Exception:
         raise HTTPException(

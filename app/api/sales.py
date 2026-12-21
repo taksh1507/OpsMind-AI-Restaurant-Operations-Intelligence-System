@@ -4,7 +4,8 @@ Handles sale creation (checkout) with secure multi-tenant transaction logic.
 Uses get_current_user dependency to ensure tenant isolation.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, Response, status, Query
+from app.api.pagination import paginate
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, update
@@ -212,6 +213,7 @@ async def list_sales(
     db: AsyncSession = Depends(get_db),
     limit: int = Query(100, ge=1, le=200),
     offset: int = Query(0, ge=0),
+    response: Response = None,
 ):
     """List all sales for the authenticated user's restaurant.
 
@@ -235,18 +237,13 @@ async def list_sales(
 
     try:
         # Query only sales for this user's tenant
-        result = await db.execute(
+        query = (
             select(Sale)
             .options(selectinload(Sale.sale_items))
             .where(Sale.tenant_id == current_user.tenant_id)
-            .order_by(Sale.timestamp.desc())
-            .limit(limit)
-            .offset(offset)
+            .order_by(Sale.timestamp.desc(), Sale.id.desc())
         )
-
-        sales = result.scalars().all()
-
-        return sales
+        return await paginate(db, query, response, limit, offset)
 
     except Exception:
         raise HTTPException(
