@@ -153,13 +153,13 @@ python -m venv .venv
 # macOS/Linux: source .venv/bin/activate
 
 # 2. Install dependencies
-pip install -r requirements.txt
+pip install -r requirements-dev.txt   # runtime + test tools (use requirements.txt for runtime only)
 
 # 3. Seed demo data (optional but recommended)
 python scripts/seed_data.py
 
 # 4. Start the API
-uvicorn app.main:app --reload
+uvicorn app.main:app --reload --no-proxy-headers
 # Visit http://localhost:8000/docs for the interactive OpenAPI reference
 ```
 
@@ -170,6 +170,15 @@ cd frontend
 npm install        # or: npm ci
 npm run dev        # http://localhost:3000
 ```
+
+### Guides
+
+- [Sales CSV import](docs/sales-import.md) — template, validation and retry rules (5 MB / 10,000 row cap)
+- [Real-time notifications](docs/realtime.md) — WebSocket configuration
+- [Operational data entry](docs/operational-data-entry.md) — customers, reviews, recipes, staffing, waste
+- [Customer tenant migration](docs/customer-tenant-migration.md) — moving existing customers to per-tenant scope
+
+Claude: set `ANTHROPIC_API_KEY` and `ANTHROPIC_MODEL` (see `.env.example`); tenant AI settings may override the model. Sales are stored and reported in INR; growth is unavailable when the previous period is zero, and gross profit uses current menu costs and excludes operating expenses. Missing tenant model reports return an empty-state response, never shared sample metrics.
 
 ## ML Models & Evaluation
 
@@ -186,7 +195,7 @@ Model artifacts are versioned per tenant; retraining increments the version and 
 
 ## Testing & Verification
 
-Backend suite: **53/53 tests pass** (pytest, in-memory SQLite, asyncio pinned), covering auth cookies, RBAC, tenant isolation, sales import, forecast/service/persona/sentiment/training paths, backtest structure, scheduler lifecycle, and ML artifact loading.
+Backend suite: **292 passed, 2 skipped** (pytest, per-test SQLite or isolated PostgreSQL schema, asyncio pinned), covering auth cookies, RBAC, tenant isolation, sales import, forecast/service/persona/sentiment/training paths, backtest structure, scheduler lifecycle, and ML artifact loading.
 
 CI (`.github/workflows/ci.yml`): Python 3.11, `flake8 app tests --select=E9,F63,F7,F82` (clean), then `python -m pytest -q`.
 
@@ -208,7 +217,8 @@ cd frontend && npm ci && npm run build
 1. **SQLite default** — fine for local dev/single-instance; production needs a durable PostgreSQL volume (ephemeral serverless storage will lose the DB on redeploy).
 2. **Claude optional** — strategy briefings fall back to heuristics when `ANTHROPIC_API_KEY` is unset; this is by design, not a defect.
 3. **No frontend test suite** — backend is fully tested; the Next.js dashboard has build verification but no unit/e2e tests yet.
-4. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; pinned checkpoints are committed, future heavyweights should use Git LFS or Releases.
+4. **Redis for multi-worker rate limits** — auth rate limiting uses Redis across workers when `REDIS_URL` is set, otherwise a bounded in-memory store; set `TRUSTED_PROXIES` when behind a reverse proxy.
+5. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; pinned checkpoints are committed, future heavyweights should use Git LFS or Releases.
 
 ## Future Improvements
 
@@ -216,7 +226,6 @@ cd frontend && npm ci && npm run build
 - PostgreSQL migration path documented and tested
 - Scheduled retraining wired to a persistent scheduler (cron/APScheduler with a durable store)
 - Model artifact promotion gates (challenger vs. champion on backtest MAE)
-- API rate limiting backed by Redis in production (currently bounded per-process in dev)
 
 ## Related Documentation
 
