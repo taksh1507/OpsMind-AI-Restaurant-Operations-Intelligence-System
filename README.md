@@ -106,7 +106,7 @@ OpsMind-AI-Restaurant-Operations-Intelligence-System/
 │   ├── models/             # SQLAlchemy models (12 tables, all tenant-scoped)
 │   └── services/           # Business logic (forecast, sentiment, persona, strategy, analytics, …)
 ├── frontend/               # Next.js 16 dashboard (App Router, Tailwind, Recharts)
-├── models/                 # Versioned ML artifacts + manifest.json (git-tracked checkpoints)
+├── models/                 # Generated ML artifacts (per-tenant models are git-ignored; only the shared sentiment model is tracked)
 ├── tests/                  # 20 pytest suites (53 tests, in-memory SQLite)
 ├── scripts/                # generate_sales_dataset.py, seed_data.py
 ├── docs/                   # ARCHITECTURE.md, DEMO.md, deployment.md, getting-started.md, roadmap.md, security.md, features/
@@ -218,7 +218,7 @@ cd frontend && npm ci && npm run build
 2. **LLM optional** — AI strategy endpoints return 503 until `NVIDIA_API_KEY` is set; everything else works without it.
 3. **No frontend test suite** — backend is fully tested; the Next.js dashboard has build verification but no unit/e2e tests yet.
 4. **Redis for multi-worker rate limits** — auth rate limiting uses Redis across workers when `REDIS_URL` is set, otherwise a bounded in-memory store; set `TRUSTED_PROXIES` when behind a reverse proxy.
-5. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; pinned checkpoints are committed, future heavyweights should use Git LFS or Releases.
+5. **Artifact size** — trained `.joblib` files can exceed GitHub's file limits; per-tenant models are never committed (they are trained on each restaurant's own data); store them on a persistent volume or object storage.
 
 ## Future Improvements
 

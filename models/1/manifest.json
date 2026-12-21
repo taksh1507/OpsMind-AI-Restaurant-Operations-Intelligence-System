@@ -1,6 +1,0 @@
-{
-    "forecast": "forecast_v3.pkl",
-    "last_trained": "2026-06-19T19:12:16.634663+00:00",
-    "retrain_reason": "manual",
-    "segmentation": "segments_v1.pkl"
-}
