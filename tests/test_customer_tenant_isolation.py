@@ -139,7 +139,7 @@ async def test_segmentation_training_receives_only_owned_customers(db_session, t
     with patch("app.api.training.train_customer_segmentation", return_value={
         "version": 1, "best_k": 1, "silhouette_score": None,
     }) as train:
-        response = await http.post("/api/v1/ml/retrain?model_type=segmentation")
+        response = await http.post("/api/v1/ml/retrain?model_type=segmentation&wait=true")
     assert response.status_code == 200
     assert train.call_args.args[0]["customer_id"].tolist() == [tenant_id]
     assert train.call_args.args[1] == tenant_id

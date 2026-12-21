@@ -151,12 +151,12 @@ async def test_training_and_versioning_endpoints():
         async with AsyncClient(transport=ASGITransport(app=app), base_url="http://testserver") as client:
             
             # --- Test 1: Invalid model_type param ---
-            res = await client.post("/api/v1/ml/retrain?model_type=invalid")
+            res = await client.post("/api/v1/ml/retrain?model_type=invalid&wait=true")
             assert res.status_code == status.HTTP_400_BAD_REQUEST
             assert "Invalid model_type" in res.json()["detail"]
             
             # --- Test 2: Retrain Forecast (First run -> v1) ---
-            res = await client.post("/api/v1/ml/retrain?model_type=forecast")
+            res = await client.post("/api/v1/ml/retrain?model_type=forecast&wait=true")
             assert res.status_code == status.HTTP_200_OK
             json_res = res.json()
             assert json_res["status"] == "success"
@@ -176,7 +176,7 @@ async def test_training_and_versioning_endpoints():
             assert "last_trained" in manifest_data
             
             # --- Test 3: Retrain Forecast (Second run -> v2) ---
-            res = await client.post("/api/v1/ml/retrain?model_type=forecast")
+            res = await client.post("/api/v1/ml/retrain?model_type=forecast&wait=true")
             assert res.status_code == status.HTTP_200_OK
             json_res = res.json()
             assert json_res["forecast"]["version"] == 2
@@ -188,7 +188,7 @@ async def test_training_and_versioning_endpoints():
             assert manifest_data["forecast"] == "forecast_v2.pkl"
 
             # --- Test 4: Retrain Customer Segmentation (First run -> v1) ---
-            res = await client.post("/api/v1/ml/retrain?model_type=segmentation")
+            res = await client.post("/api/v1/ml/retrain?model_type=segmentation&wait=true")
             assert res.status_code == status.HTTP_200_OK
             json_res = res.json()
             assert json_res["segmentation"]["version"] == 1
@@ -200,7 +200,7 @@ async def test_training_and_versioning_endpoints():
             assert manifest_data["segmentation"] == "segments_v1.pkl"
             
             # --- Test 5: Retrain All (Forecast -> v3, Segmentation -> v2) ---
-            res = await client.post("/api/v1/ml/retrain?model_type=all")
+            res = await client.post("/api/v1/ml/retrain?model_type=all&wait=true")
             assert res.status_code == status.HTTP_200_OK
             json_res = res.json()
             assert json_res["forecast"]["version"] == 3

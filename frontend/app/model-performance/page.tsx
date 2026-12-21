@@ -38,9 +38,23 @@ export default function ModelPerformancePage() {
     setIsRetraining(true)
     showToast('Starting background model retraining and backtesting...', 'info')
     try {
-      await apiClient.post('/ml/retrain?model_type=all')
-      showToast('Models successfully retrained and backtesting report updated!', 'success')
-      mutate() // Refresh data
+      // Training runs as a background job: queue it, then poll until it finishes.
+      const queued = await apiClient.post('/ml/retrain?model_type=all')
+      const jobId = queued.data.job_id
+      for (let attempt = 0; attempt < 300; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 2000))
+        const { data: job } = await apiClient.get(`/ml/retrain/${jobId}`)
+        if (job.status === 'succeeded') {
+          showToast('Models successfully retrained and backtesting report updated!', 'success')
+          mutate() // Refresh data
+          return
+        }
+        if (job.status === 'failed') {
+          showToast(job.error || 'Model retraining failed.', 'error')
+          return
+        }
+      }
+      showToast('Retraining is still running; check back shortly.', 'info')
     } catch (err: any) {
       console.error(err)
       const errMsg = err.response?.data?.detail || 'Failed to trigger model retraining.'

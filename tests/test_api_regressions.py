@@ -59,6 +59,6 @@ async def test_ai_endpoint_without_key_is_a_clear_503(api, monkeypatch):
 
 @pytest.mark.asyncio
 async def test_retrain_without_sales_explains_why(api):
-    response = await api.post("/api/v1/ml/retrain", params={"model_type": "forecast"})
+    response = await api.post("/api/v1/ml/retrain", params={"model_type": "forecast", "wait": "true"})
     assert response.status_code == 400
     assert "Unable to complete request" not in response.json()["detail"]
