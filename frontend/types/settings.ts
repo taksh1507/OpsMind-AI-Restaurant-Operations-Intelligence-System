@@ -8,6 +8,15 @@ export interface ModelOption {
   description: string
 }
 
+export interface ModelTestResult {
+  model: string
+  label: string
+  status: number | string | null
+  seconds: number
+  json_valid: boolean
+  error: string | null
+}
+
 export interface Settings {
   restaurant_name: string
   timezone: string

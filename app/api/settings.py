@@ -12,9 +12,10 @@ staff and configuration" product model.
 
 from app.core.errors import safe_error_detail
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.rate_limit import limit_request
 from app.database import get_db
 from app.api.deps import get_current_owner
 from app.models import User
@@ -55,3 +56,13 @@ async def update_settings(
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST, detail=safe_error_detail()
         )
+
+
+@router.post("/test-models")
+async def test_models(
+    raw_request: Request,
+    current_user: User = Depends(get_current_owner),
+):
+    """Time each selectable AI model with one tiny request (owner only, rate limited)."""
+    await limit_request(raw_request, "test-models", current_user.email)
+    return {"models": await settings_service.test_models()}

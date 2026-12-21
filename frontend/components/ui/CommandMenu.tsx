@@ -2,7 +2,8 @@
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { Command, defaultFilter } from 'cmdk'
-import { Search, BarChart3, Zap, Moon, Sun, Menu, LayoutDashboard, UtensilsCrossed, Users } from 'lucide-react'
+import { Search, Menu, UtensilsCrossed, Users } from 'lucide-react'
+import { visibleNav } from '@/lib/nav'
 import { useRouter } from 'next/navigation'
 import { useSearch } from '@/hooks/useSearch'
 import { useUserRole } from '@/hooks/useUserRole'
@@ -12,8 +13,7 @@ export function CommandMenu() {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const { results: searchResults, loading, error, search, clear } = useSearch()
-  const { canManage } = useUserRole()
-  const [isDark, setIsDark] = useState(true)
+  const { canManage, role } = useUserRole()
   const router = useRouter()
   const close = useCallback(() => { clear(); setQuery(''); setOpen(false) }, [clear])
 
@@ -63,12 +63,6 @@ export function CommandMenu() {
     search(value)
   }
 
-  const handleThemeToggle = () => {
-    setIsDark(!isDark)
-    document.documentElement.classList.toggle('dark')
-    close()
-  }
-
   const handleNavigation = (path: string) => {
     router.push(path)
     close()
@@ -87,8 +81,8 @@ export function CommandMenu() {
       />
 
       {/* Command Menu */}
-      <div role="dialog" aria-modal="true" aria-label="Global search" className="relative w-full max-w-2xl mx-4 shadow-2xl rounded-xl border border-line bg-surface">
-        <Command filter={(value, input) => value.startsWith("search-result:") ? 1 : defaultFilter(value, input)} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-cream-dim [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group]:overflow-hidden [&_[cmdk-group]]:px-1.5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
+      <div role="dialog" aria-modal="true" aria-label="Global search" className="relative mx-4 w-full max-w-xl overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl">
+        <Command className="cmdk-root" filter={(value, input) => value.startsWith("search-result:") ? 1 : defaultFilter(value, input)}>
           <div className="flex items-center border-b border-line px-4 py-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
             <Command.Input
@@ -96,7 +90,7 @@ export function CommandMenu() {
               placeholder={canManage ? 'Search menu, staff, or navigate...' : 'Search menu or navigate...'}
               value={query}
               maxLength={100}
-              className="flex h-11 w-full rounded-xl bg-transparent py-3 text-sm outline-none placeholder:text-cream-dim text-foreground"
+              className="h-11 w-full bg-transparent text-sm text-foreground placeholder:text-muted"
               onValueChange={handleSearch}
             />
           </div>
@@ -125,7 +119,7 @@ export function CommandMenu() {
                         handleNavigation(`/menu?category=${result.id}`)
                       }
                     }}
-                    className="cursor-pointer hover:bg-surface-2"
+                    
                   >
                     <div>
                       {result.category === 'menu' && <UtensilsCrossed className="mr-2 h-4 w-4" />}
@@ -143,71 +137,13 @@ export function CommandMenu() {
               </Command.Group>
             )}
 
-            {/* Navigation Actions */}
-            <Command.Group heading="Navigate">
-              <Command.Item
-                onSelect={() => handleNavigation('/')}
-                className="cursor-pointer hover:bg-surface-2"
-              >
-                <LayoutDashboard className="mr-2 h-4 w-4" />
-                <div className="flex flex-col">
-                  <span className="text-foreground">Dashboard</span>
-                  <span className="text-xs text-cream-dim">G then D</span>
-                </div>
-              </Command.Item>
-
-              <Command.Item
-                onSelect={() => handleNavigation('/menu')}
-                className="cursor-pointer hover:bg-surface-2"
-              >
-                <UtensilsCrossed className="mr-2 h-4 w-4" />
-                <div className="flex flex-col">
-                  <span className="text-foreground">Menu</span>
-                  <span className="text-xs text-cream-dim">G then M</span>
-                </div>
-              </Command.Item>
-
-              {canManage && <Command.Item
-                onSelect={() => handleNavigation('/insights')}
-                className="cursor-pointer hover:bg-surface-2"
-              >
-                <BarChart3 className="mr-2 h-4 w-4" />
-                <div className="flex flex-col">
-                  <span className="text-foreground">Analytics</span>
-                  <span className="text-xs text-cream-dim">G then A</span>
-                </div>
-              </Command.Item>}
-
-              {canManage && <Command.Item
-                onSelect={() => handleNavigation('/sales')}
-                className="cursor-pointer hover:bg-surface-2"
-              >
-                <Zap className="mr-2 h-4 w-4" />
-                <div className="flex flex-col">
-                  <span className="text-foreground">Sales</span>
-                  <span className="text-xs text-cream-dim">G then S</span>
-                </div>
-              </Command.Item>}
-            </Command.Group>
-
-            {/* Theme */}
-            <Command.Group heading="Theme">
-              <Command.Item
-                onSelect={handleThemeToggle}
-                className="cursor-pointer hover:bg-surface-2"
-              >
-                {isDark ? (
-                  <>
-                    <Sun className="mr-2 h-4 w-4" />
-                    <span className="text-foreground">Light Mode</span>
-                  </>
-                ) : (
-                  <>
-                    <Moon className="mr-2 h-4 w-4" />
-                    <span className="text-foreground">Dark Mode</span>
-                  </>
-                )}
-              </Command.Item>
+            <Command.Group heading="Go to">
+              {visibleNav(role).map((item) => (
+                <Command.Item key={item.href} value={`go ${item.label}`} onSelect={() => handleNavigation(item.href)}>
+                  <item.icon aria-hidden />
+                  <span>{item.label}</span>
+                </Command.Item>
+              ))}
             </Command.Group>
           </Command.List>
 

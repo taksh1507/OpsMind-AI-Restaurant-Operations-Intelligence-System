@@ -5,8 +5,8 @@ import useSWR from 'swr'
 import { Settings as SettingsIcon, Save, Lock, Cpu, CloudSun, Sparkles, Store } from 'lucide-react'
 import { useUserRole } from '@/hooks/useUserRole'
 import { showToast } from '@/hooks/useWebSocket'
-import { fetchSettings, updateSettings, extractApiError } from '@/lib/settings-api'
-import type { Settings, UpdateSettingsInput } from '@/types/settings'
+import { fetchSettings, updateSettings, testModels, extractApiError } from '@/lib/settings-api'
+import type { ModelTestResult, Settings, UpdateSettingsInput } from '@/types/settings'
 import AiUsageCard from './AiUsageCard'
 
 const inputClass =
@@ -109,6 +109,14 @@ export default function SettingsPage() {
   }
 
   const models = data?.available_models ?? []
+  const [results, setResults] = useState<ModelTestResult[] | null>(null)
+  const [testing, setTesting] = useState(false)
+  const runTest = async () => {
+    setTesting(true)
+    try { setResults(await testModels()) }
+    catch (e) { showToast(extractApiError(e) || 'Model test failed', 'error') }
+    finally { setTesting(false) }
+  }
   // Ensure the saved timezone is always selectable even if it's not in our list.
   const timezoneOptions =
     form.timezone && !TIMEZONES.includes(form.timezone)
@@ -225,6 +233,30 @@ export default function SettingsPage() {
                   {models.find((m) => m.id === form.ai_model)?.description}
                 </p>
               )}
+            </div>
+            <div className="space-y-3 border-t border-line pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <p className="font-bold">Test model speed</p>
+                  <p className="text-xs text-cream-dim">Sends one tiny request to each model. Takes up to 30 seconds.</p>
+                </div>
+                <button type="button" onClick={runTest} disabled={testing} className="rounded-full bg-charcoal px-4 py-2 text-sm font-bold text-white disabled:opacity-60">
+                  {testing ? 'Testing…' : 'Test models'}
+                </button>
+              </div>
+              {results && (
+                <div className="scroll-x"><table className="w-full min-w-[420px] text-left text-sm">
+                  <thead><tr className="border-b border-line text-cream-dim"><th className="py-2 font-semibold">Model</th><th className="py-2 font-semibold">Time</th><th className="py-2 font-semibold">Result</th><th /></tr></thead>
+                  <tbody>{results.map((r) => (
+                    <tr key={r.model} className="border-b border-line/60 last:border-0">
+                      <td className="py-2 pr-2 font-semibold">{r.label}</td>
+                      <td className="font-data py-2 pr-2">{r.seconds.toFixed(1)}s</td>
+                      <td className="py-2 pr-2">{r.json_valid ? 'Works' : r.error ?? 'Failed'}</td>
+                      <td className="py-2 text-right">{r.json_valid && (form.ai_model === r.model ? <span className="text-xs font-bold">Selected</span> : <button type="button" onClick={() => set('ai_model', r.model)} className="rounded-full bg-accent px-3 py-1 text-xs font-bold text-charcoal">Use</button>)}</td>
+                    </tr>))}</tbody>
+                </table></div>
+              )}
+              <p className="text-xs text-cream-dim">After choosing a model, press Save to apply it.</p>
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
               <div className="flex items-start gap-3">

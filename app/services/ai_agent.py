@@ -1,6 +1,6 @@
 """AI Agent Service - Autonomous Restaurant Consultant
 
-Uses NVIDIA-hosted LLM (meta/llama-3.3-70b-instruct) to analyze restaurant performance data
+Uses NVIDIA-hosted LLM (nvidia/nemotron-3-nano-omni-30b-a3b-reasoning) to analyze restaurant performance data
 and provide expert consulting recommendations with structured reasoning.
 
 The AI Service implements a "Consultant Mode" that:
@@ -276,7 +276,8 @@ class _LLMModel:
             "max_tokens": min(
                 getattr(cfg, "max_output_tokens", None) or self._default_max_tokens,
                 settings.ai_max_output_tokens,
-            ),
+            )
+            + (settings.nvidia_reasoning_headroom_tokens if "reasoning" in self._model else 0),
             "messages": [
                 {"role": "system", "content": system_prompt},
                 {
@@ -325,7 +326,7 @@ class AIConsultant:
         model_name = (
             model
             or os.getenv("NVIDIA_MODEL", settings.nvidia_model)
-            or "meta/llama-3.3-70b-instruct"
+            or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
         )
         if not api_key:
             raise AIUnavailableError(

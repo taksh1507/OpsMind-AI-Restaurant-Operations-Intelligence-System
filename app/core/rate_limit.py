@@ -25,6 +25,7 @@ POLICIES = {
     "logout-all": (5, 300),
     "forgot-password": (5, 3600),
     "reset-password": (10, 900),
+    "test-models": (6, 300),
 }
 
 

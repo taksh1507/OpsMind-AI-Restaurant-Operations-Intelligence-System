@@ -11,7 +11,13 @@ the process-wide configured model (settings.nvidia_model), keeping behaviour
 unchanged until an owner picks something else.
 """
 
-from typing import Optional
+import asyncio
+import json
+import os
+import time
+from typing import Any, Optional
+
+import httpx
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -21,15 +27,19 @@ from app.models import Tenant, TenantSettings
 
 
 _MODEL_DESCRIPTIONS = {
-    "meta/llama-3.3-70b-instruct": ("Llama 3.3 70B", "Most capable model for deep operational analysis."),
-    "meta/llama-3.1-70b-instruct": ("Llama 3.1 70B", "Balanced speed and capability for everyday insights."),
-    "meta/llama-3.1-8b-instruct": ("Llama 3.1 8B", "Fast, economical model for high-volume use."),
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": ("Nemotron 3 Nano 30B", "Fastest tested option; good for everyday insights."),
+    "thinkingmachines/inkling-2-mini": ("Inkling 2 Mini", "Fast alternative."),
+    "qwen/qwen4-35b-a3b": ("Qwen 4 35B", "Slower; for longer analysis."),
 }
+
+
+def model_label(model_id: str) -> str:
+    return _MODEL_DESCRIPTIONS.get(model_id, (model_id, ""))[0]
 
 
 def _default_model() -> str:
     """The process-wide configured model, used as the per-tenant default."""
-    return settings.nvidia_model or "meta/llama-3.3-70b-instruct"
+    return settings.nvidia_model or "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning"
 
 
 def available_models() -> list[dict]:
@@ -160,3 +170,54 @@ async def resolve_ai_model(session: AsyncSession, tenant_id: int) -> str:
 async def get_ai_flags(session: AsyncSession, tenant_id: int) -> TenantSettings:
     """Return the tenant's settings row so callers can read feature toggles."""
     return await get_or_create_settings(session, tenant_id)
+
+
+async def _probe_model(client: httpx.AsyncClient, url: str, headers: dict, model: str, timeout: float) -> dict:
+    started = time.perf_counter()
+    result: dict[str, Any] = {"model": model, "label": model_label(model), "status": None, "seconds": 0.0, "json_valid": False, "error": None}
+    try:
+        resp = await client.post(
+            url,
+            headers=headers,
+            json={
+                "model": model,
+                "max_tokens": 120,
+                "messages": [{"role": "user", "content": 'Reply with only this JSON: {"ok": true}'}],
+            },
+            timeout=timeout,
+        )
+        result["status"] = resp.status_code
+        if resp.status_code != 200:
+            result["error"] = {404: "Model not available for this key", 410: "Model has been retired"}.get(resp.status_code, f"HTTP {resp.status_code}")
+        else:
+            content = (resp.json()["choices"][0]["message"].get("content") or "").strip()
+            try:
+                json.loads(content)
+                result["json_valid"] = True
+            except ValueError:
+                result["error"] = "Reply was not valid JSON" if content else "Empty reply"
+    except httpx.TimeoutException:
+        result["error"] = f"No reply within {timeout:.0f}s"
+    except (httpx.HTTPError, KeyError, IndexError, ValueError):
+        result["error"] = "Request failed"
+    result["seconds"] = round(time.perf_counter() - started, 2)
+    return result
+
+
+async def test_models(timeout: float = 30.0, transport: Optional[httpx.AsyncBaseTransport] = None) -> list[dict]:
+    """Time one tiny JSON request against every selectable model, in parallel.
+
+    Fastest valid-JSON model first. Raises AIUnavailableError when no key is set.
+    """
+    from app.core.errors import AIUnavailableError
+
+    api_key = os.getenv("NVIDIA_API_KEY") or settings.nvidia_api_key
+    if not api_key:
+        raise AIUnavailableError()
+    url = settings.nvidia_base_url.rstrip("/") + "/chat/completions"
+    headers = {"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"}
+    async with httpx.AsyncClient(transport=transport) as client:
+        rows = await asyncio.gather(
+            *[_probe_model(client, url, headers, m, timeout) for m in settings.nvidia_available_models]
+        )
+    return sorted(rows, key=lambda r: (not r["json_valid"], r["seconds"]))

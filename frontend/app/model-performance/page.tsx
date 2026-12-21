@@ -118,7 +118,7 @@ export default function ModelPerformancePage() {
           <p className="text-cream-dim">View forecasting evaluation and model calibration metrics</p>
         </div>
         <div className="p-8 rounded-xl border border-line bg-surface/40  text-center max-w-2xl mx-auto space-y-6">
-          <div className="mx-auto w-16 h-16 rounded-full bg-electric-950 flex items-center justify-center border border-line">
+          <div className="mx-auto w-16 h-16 rounded-full bg-surface-2 flex items-center justify-center border border-line">
             <Zap className="text-accent-ink animate-pulse" size={28} />
           </div>
           <div className="space-y-2">
@@ -131,7 +131,7 @@ export default function ModelPerformancePage() {
           <button
             onClick={handleRetrain}
             disabled={isRetraining}
-            className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-accent hover:opacity-80 text-white font-medium transition-all  disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-accent hover:bg-accent-dim text-charcoal font-medium transition-all  disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isRetraining ? (
               <>
@@ -170,7 +170,7 @@ export default function ModelPerformancePage() {
           <button
             onClick={handleRetrain}
             disabled={isRetraining}
-            className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-electric-600 border border-accent/50 hover:bg-accent text-charcoal transition-all  disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
+            className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-accent hover:bg-accent-dim text-charcoal font-bold transition-all  disabled:opacity-50 disabled:cursor-not-allowed text-sm font-semibold"
           >
             {isRetraining ? (
               <>

@@ -140,22 +140,25 @@ class Settings(BaseSettings):
         description="Base URL of the OpenAI-compatible NVIDIA API (set via NVIDIA_BASE_URL).",
     )
     nvidia_model: str = Field(
-        default="meta/llama-3.3-70b-instruct",
+        default="nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
         description="NVIDIA model ID used by the AI agent (set via NVIDIA_MODEL).",
     )
-    nvidia_timeout_seconds: float = Field(default=40, gt=0, le=100)
+    nvidia_timeout_seconds: float = Field(default=90, gt=0, le=100)
     nvidia_max_retries: int = Field(default=1, ge=0, le=5)
     nvidia_available_models: list[str] = Field(
         default_factory=lambda: [
-            "meta/llama-3.3-70b-instruct",
-            "meta/llama-3.1-70b-instruct",
-            "meta/llama-3.1-8b-instruct",
+            "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning",
+            "thinkingmachines/inkling-2-mini",
+            "qwen/qwen4-35b-a3b",
         ]
     )
     ai_request_token_reservation: int = Field(default=24576, ge=1)
     ai_max_input_characters: int = Field(default=48000, ge=1000, le=200000)
     ai_untrusted_text_max_characters: int = Field(default=5000, ge=100, le=50000)
     ai_max_output_tokens: int = Field(default=2048, ge=64, le=8192)
+    # Reasoning models spend output tokens on hidden thinking before the answer; without
+    # extra room the visible reply can come back empty.
+    nvidia_reasoning_headroom_tokens: int = Field(default=6144, ge=0, le=16384)
 
     # Per-tenant monthly AI spend guardrail (Phase 4). Counts input+output tokens
     # across ALL AI features for a restaurant within the current UTC month. When a
