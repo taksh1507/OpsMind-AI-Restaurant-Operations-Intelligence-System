@@ -33,7 +33,7 @@ export function AuthField({
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="block font-display text-xs font-semibold uppercase tracking-[0.08em] text-cream-dim"
+        className="block text-xs font-bold  text-cream-dim"
       >
         {label}
       </label>
@@ -46,14 +46,14 @@ export function AuthField({
         <input
           id={id}
           type={inputType}
-          className={`w-full rounded-[3px] border border-line bg-surface-2/60 py-2.5 text-foreground placeholder-cream-dim/40 transition-colors focus:border-accent/60 focus:outline-none focus:ring-2 focus:ring-accent/20 disabled:cursor-not-allowed disabled:opacity-50 ${icon ? 'pl-10' : 'pl-3.5'} ${isPassword ? 'pr-11' : 'pr-3.5'} ${className}`}
+          className={`w-full rounded-xl border border-line bg-surface-2/60 py-2.5 text-foreground placeholder-cream-dim/40 transition-colors focus:border-charcoal focus:outline-none focus:ring-2 focus:ring-charcoal/10 disabled:cursor-not-allowed disabled:opacity-50 ${icon ? 'pl-10' : 'pl-3.5'} ${isPassword ? 'pr-11' : 'pr-3.5'} ${className}`}
           {...props}
         />
         {isPassword && (
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
-            className="absolute inset-y-0 right-0 flex items-center pr-3 text-cream-dim/70 transition-colors hover:text-accent"
+            className="absolute inset-y-0 right-0 flex items-center pr-3 text-cream-dim/70 transition-colors hover:text-accent-ink"
             aria-label={show ? 'Hide password' : 'Show password'}
             tabIndex={-1}
           >

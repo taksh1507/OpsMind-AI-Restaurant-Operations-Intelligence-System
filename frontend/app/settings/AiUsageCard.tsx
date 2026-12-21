@@ -34,10 +34,10 @@ export default function AiUsageCard() {
   const nearLimit = !!data?.enforced && pct >= 90
 
   return (
-    <section className="bg-surface border border-line rounded-[3px] p-6 space-y-5">
+    <section className="bg-surface border border-line rounded-xl p-6 space-y-5">
       <div className="flex items-center justify-between gap-4">
         <h2 className="font-display text-xl font-semibold text-foreground flex items-center gap-2">
-          <Gauge size={18} className="text-accent" />
+          <Gauge size={18} className="text-accent-ink" />
           AI Usage{data?.period_label ? ` — ${data.period_label}` : ''}
         </h2>
         <button
@@ -53,7 +53,7 @@ export default function AiUsageCard() {
       </div>
 
       {error && (
-        <p className="text-alert bg-alert/10 border border-alert/30 rounded-[3px] px-4 py-3 text-sm">
+        <p className="text-alert bg-alert/10 border border-alert/30 rounded-xl px-4 py-3 text-sm">
           {extractApiError(error) || 'Failed to load AI usage.'}
         </p>
       )}
@@ -72,7 +72,7 @@ export default function AiUsageCard() {
                   </span>{' '}
                   / {nf.format(data.monthly_token_cap ?? 0)} tokens
                 </p>
-                <p className={`text-sm font-semibold ${nearLimit ? 'text-alert' : 'text-accent'}`}>
+                <p className={`text-sm font-semibold ${nearLimit ? 'text-alert' : 'text-accent-ink'}`}>
                   {pct}% used
                 </p>
               </div>

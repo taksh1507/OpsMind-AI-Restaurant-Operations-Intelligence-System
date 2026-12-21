@@ -1,6 +1,8 @@
 'use client'
 
 import { useState, type FormEvent } from 'react'
+import { UploadCloud } from 'lucide-react'
+import { EmptyState } from '@/components/ui/States'
 import axios from 'axios'
 import apiClient from '@/lib/api-client'
 import { useUserRole } from '@/hooks/useUserRole'
@@ -39,31 +41,45 @@ export default function ImportSalesPage() {
     } finally { setBusy(false) }
   }
 
-  if (loading) return <p className="p-8">Loading permissions…</p>
-  if (!canManage) return <p className="p-8">Only managers and owners can import sales.</p>
-  return <div className="p-8 overflow-auto space-y-6 max-w-4xl">
-    <h1 className="text-2xl font-semibold">Import sales</h1>
-    <p>Upload historical orders in INR. Use your existing menu item names and a stable order ID from your sales system.</p>
-    <a className="text-accent underline" href="/sales-import-template.csv" download>Download CSV template</a>
-    <div className="bg-surface border border-line rounded p-4 space-y-2 text-sm">
-      <p>Required: order_id, date, item_name, quantity, unit_price, total_amount, payment_method, tax_amount. customer_id is optional.</p>
-      <p>Repeat the order subtotal, tax, payment method, date and customer on each line. The subtotal must equal the sum of line prices × quantities. Tax is an INR amount, not a percentage.</p>
-      <p>Up to 5 MB, 10,000 rows, 100 lines per order and 1,000 units per line. Dates are UTC. Save CSV as UTF-8.</p>
-      <p>Exact retries are skipped. Reusing an order ID with different content is rejected. One invalid line rejects the whole order; other valid orders are imported.</p>
-      <p>Replace the example item names before uploading. Older exports need the new columns; check for orders already imported before these retry safeguards were added.</p>
+  if (loading) return <div className="skeleton h-40 max-w-4xl !rounded-3xl" />
+  if (!canManage) return <EmptyState title="Managers and owners only">Only managers and owners can import sales.</EmptyState>
+  return <div className="max-w-4xl space-y-6">
+    <div>
+      <h1 className="text-3xl font-extrabold">Import sales</h1>
+      <p className="mt-1 text-muted">Upload historical orders in INR. Use your existing menu item names and a stable order ID from your sales system.</p>
     </div>
-    <form onSubmit={submit} className="space-y-4">
-      <label className="block">Sales CSV<input className="block mt-2" type="file" accept=".csv,text/csv" disabled={busy}
-        onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); setResult(null) }} /></label>
-      <button disabled={busy || !file} className="bg-accent text-black px-4 py-2 rounded disabled:opacity-50">{busy ? 'Importing…' : 'Import sales'}</button>
+    <form onSubmit={submit} className="card space-y-4 p-5 sm:p-6">
+      <label className="flex cursor-pointer flex-col items-center gap-2 rounded-2xl border-2 border-dashed border-line px-6 py-10 text-center transition-colors hover:border-charcoal focus-within:border-charcoal">
+        <span className="flex size-12 items-center justify-center rounded-full bg-lime text-charcoal"><UploadCloud size={22} aria-hidden /></span>
+        <span className="font-bold">{file ? file.name : 'Choose a CSV file'}</span>
+        <span className="text-sm text-muted">{file ? `${(file.size / 1024).toFixed(1)} KB` : 'Up to 5 MB and 10,000 rows. Dates are UTC; save as UTF-8.'}</span>
+        <input className="sr-only" type="file" accept=".csv,text/csv" disabled={busy}
+          onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); setResult(null) }} />
+      </label>
+      <div className="flex flex-wrap items-center gap-3">
+        <button disabled={busy || !file} className="rounded-full bg-accent px-6 py-2.5 font-bold text-charcoal disabled:opacity-50">{busy ? 'Importing…' : 'Import sales'}</button>
+        <a className="text-sm font-bold text-accent-ink underline" href="/sales-import-template.csv" download>Download CSV template</a>
+      </div>
+      {error && <p role="alert" className="rounded-xl border border-alert/40 bg-alert/10 p-3 text-sm font-semibold">{error}</p>}
     </form>
-    {error && <p role="alert" className="text-red-400">{error}</p>}
-    {result && <section aria-live="polite" className="space-y-3">
-      <h2 className="text-lg font-semibold">Import results</h2>
-      <p>{result.rows_inserted} orders imported · {result.items_matched} lines matched · {result.orders_skipped} orders skipped</p>
-      {result.validation_errors.length > 0 && <table className="w-full text-left"><thead><tr><th>Data row</th><th>Issue</th></tr></thead><tbody>
-        {result.validation_errors.map((issue, index) => <tr key={`${issue.row}-${index}`}><td className="align-top pr-4">{issue.row}</td><td>{issue.errors.join('; ')}</td></tr>)}
-      </tbody></table>}
+    {result && <section aria-live="polite" className="card space-y-3 p-5 sm:p-6">
+      <h2 className="text-xl font-extrabold">Import results</h2>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[['Orders imported', result.rows_inserted], ['Lines matched', result.items_matched], ['Orders skipped', result.orders_skipped]].map(([k, v]) => <div key={k} className="rounded-2xl bg-surface-2 p-3"><p className="text-xs text-muted">{k}</p><p className="font-data text-2xl font-extrabold">{v}</p></div>)}
+      </div>
+      {result.validation_errors.length > 0 && <div className="scroll-x"><table className="w-full min-w-[420px] text-left text-sm"><thead><tr className="border-b border-line text-muted"><th className="py-2 pr-4 font-semibold">Data row</th><th className="py-2 font-semibold">Issue</th></tr></thead><tbody>
+        {result.validation_errors.map((issue, index) => <tr key={`${issue.row}-${index}`} className="border-b border-line/60 last:border-0"><td className="py-2 pr-4 align-top font-bold">{issue.row}</td><td className="py-2">{issue.errors.join('; ')}</td></tr>)}
+      </tbody></table></div>}
     </section>}
+    <details className="card p-5 text-sm sm:p-6">
+      <summary className="cursor-pointer font-extrabold">File format and rules</summary>
+      <div className="mt-3 space-y-2 text-muted">
+        <p>Required: order_id, date, item_name, quantity, unit_price, total_amount, payment_method, tax_amount. customer_id is optional.</p>
+        <p>Repeat the order subtotal, tax, payment method, date and customer on each line. The subtotal must equal the sum of line prices × quantities. Tax is an INR amount, not a percentage.</p>
+        <p>Up to 100 lines per order and 1,000 units per line.</p>
+        <p>Exact retries are skipped. Reusing an order ID with different content is rejected. One invalid line rejects the whole order; other valid orders are imported.</p>
+        <p>Replace the example item names before uploading. Older exports need the new columns; check for orders already imported before these retry safeguards were added.</p>
+      </div>
+    </details>
   </div>
 }

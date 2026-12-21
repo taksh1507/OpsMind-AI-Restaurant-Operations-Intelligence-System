@@ -31,6 +31,12 @@ export async function updateTeamMember(
   return data
 }
 
+/** Owner issues a staff/manager a new one-time password; they must change it at next login. */
+export async function resetTeamMemberPassword(id: number): Promise<CreateTeamMemberResult> {
+  const { data } = await apiClient.post<CreateTeamMemberResult>(`/users/${id}/reset-password`)
+  return data
+}
+
 export async function deleteTeamMember(id: number): Promise<void> {
   await apiClient.delete(`/users/${id}`)
 }

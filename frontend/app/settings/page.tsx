@@ -10,7 +10,7 @@ import type { Settings, UpdateSettingsInput } from '@/types/settings'
 import AiUsageCard from './AiUsageCard'
 
 const inputClass =
-  'w-full px-4 py-2 rounded-[3px] bg-background border border-line text-foreground focus:border-accent focus:outline-none transition-colors'
+  'w-full px-4 py-2 rounded-xl bg-background border border-line text-foreground focus:border-accent focus:outline-none transition-colors'
 const labelClass =
   'block text-sm font-display font-semibold tracking-wide text-cream-dim mb-2'
 
@@ -124,9 +124,9 @@ export default function SettingsPage() {
   }
 
   const header = (
-    <div className="border-b border-accent/20 pb-6">
+    <div className="border-b border-line pb-6">
       <h1 className="font-display text-4xl font-bold text-foreground mb-1 flex items-center gap-3">
-        <SettingsIcon size={32} className="text-accent" />
+        <SettingsIcon size={32} className="text-accent-ink" />
         Settings
       </h1>
       <p className="text-cream-dim">
@@ -139,8 +139,8 @@ export default function SettingsPage() {
     return (
       <div className="space-y-8">
         {header}
-        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-[3px] px-4 py-3">
-          <Lock size={14} className="text-accent" />
+        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-xl px-4 py-3">
+          <Lock size={14} className="text-accent-ink" />
           Only the owner can view and change settings.
         </div>
       </div>
@@ -151,7 +151,7 @@ export default function SettingsPage() {
     <div className="space-y-8">
       {header}
       {error && (
-        <p className="text-alert bg-alert/10 border border-alert/30 rounded-[3px] px-4 py-3">
+        <p className="text-alert bg-alert/10 border border-alert/30 rounded-xl px-4 py-3">
           {extractApiError(error) || 'Failed to load settings. Please refresh to retry.'}
         </p>
       )}
@@ -160,9 +160,9 @@ export default function SettingsPage() {
       )}
       {data && (
         <div className="space-y-6">
-          <section className="bg-surface border border-line rounded-[3px] p-6 space-y-5">
+          <section className="bg-surface border border-line rounded-xl p-6 space-y-5">
             <h2 className="font-display text-xl font-semibold text-foreground flex items-center gap-2">
-              <Store size={18} className="text-accent" />
+              <Store size={18} className="text-accent-ink" />
               Restaurant Information
             </h2>
             <div>
@@ -202,9 +202,9 @@ export default function SettingsPage() {
               </div>
             </div>
           </section>
-          <section className="bg-surface border border-line rounded-[3px] p-6 space-y-5">
+          <section className="bg-surface border border-line rounded-xl p-6 space-y-5">
             <h2 className="font-display text-xl font-semibold text-foreground flex items-center gap-2">
-              <Cpu size={18} className="text-accent" />
+              <Cpu size={18} className="text-accent-ink" />
               AI Configuration
             </h2>
             <div>
@@ -228,7 +228,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
               <div className="flex items-start gap-3">
-                <Sparkles size={18} className="text-accent mt-0.5 flex-shrink-0" />
+                <Sparkles size={18} className="text-accent-ink mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-semibold text-foreground">AI Insights</p>
                   <p className="text-xs text-cream-dim">
@@ -244,7 +244,7 @@ export default function SettingsPage() {
             </div>
             <div className="flex items-center justify-between gap-4 border-t border-line pt-4">
               <div className="flex items-start gap-3">
-                <CloudSun size={18} className="text-accent mt-0.5 flex-shrink-0" />
+                <CloudSun size={18} className="text-accent-ink mt-0.5 flex-shrink-0" />
                 <div>
                   <p className="text-sm font-semibold text-foreground">Weather Signals</p>
                   <p className="text-xs text-cream-dim">
@@ -264,7 +264,7 @@ export default function SettingsPage() {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-[3px] bg-accent text-background font-display font-semibold tracking-wide hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-accent text-charcoal font-display font-semibold tracking-wide hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <Save size={16} />
               {saving ? 'Saving…' : 'Save Changes'}

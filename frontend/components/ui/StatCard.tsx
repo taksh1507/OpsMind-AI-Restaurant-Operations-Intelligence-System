@@ -1,82 +1,43 @@
-﻿'use client'
+'use client'
 
 import React from 'react'
 import { TrendingUp, TrendingDown } from 'lucide-react'
 
-interface StatCardProps {
+export interface MetricCardProps {
   title: string
   value: string | number
-  change?: number
+  /** Percentage change vs the previous period. Omit when it cannot be computed. */
+  change?: number | null
   icon?: React.ReactNode
-  trend?: 'up' | 'down' | 'neutral'
   description?: string
+  className?: string
 }
 
-export function StatCard({
-  title,
-  value,
-  change = 0,
-  icon,
-  trend = 'neutral',
-  description
-}: StatCardProps) {
-  const isPositive = change > 0
-  const isNegative = change < 0
-
+/** Compact KPI card: label, large tabular value, optional trend pill. */
+export function MetricCard({ title, value, change, icon, description, className = '' }: MetricCardProps) {
+  const hasChange = typeof change === 'number'
+  const up = hasChange && change > 0
+  const down = hasChange && change < 0
   return (
-    <div
-      className="
-        ticket-perf relative rounded-[3px] p-5
-        bg-surface border border-line
-        transition-all duration-150 ease-out
-        hover:border-accent hover:-translate-y-0.5
-      "
-    >
-      {/* Content */}
-      <div className="relative z-10 flex flex-col h-full">
-        {/* Header */}
-        <div className="flex items-start justify-between mb-3">
-          <p className="font-display text-[13px] font-semibold uppercase tracking-wider text-cream-dim">
-            {title}
-          </p>
-
-          {/* Icon chip */}
-          {icon && (
-            <div
-              className="
-                w-8 h-8 rounded-[3px] flex items-center justify-center
-                bg-surface-2 border border-line
-                text-accent
-              "
-            >
-              {icon}
-            </div>
-          )}
-        </div>
-
-        <h3 className="font-data text-[28px] font-semibold text-foreground leading-none">
-          {value}
-        </h3>
-
-        {/* Footer with stamp badge */}
-        {change !== 0 && (
-          <div className="flex items-center gap-2 mt-3.5 pt-3 border-t border-line">
-            <span className={`stamp ${isPositive ? 'stamp-up' : isNegative ? 'stamp-down' : ''}`}>
-              {isPositive && <TrendingUp size={12} />}
-              {isNegative && <TrendingDown size={12} />}
-              {isPositive && '+'}
-              {change}%
-            </span>
-            {description && (
-              <span className="text-xs text-cream-dim">{description}</span>
-            )}
-          </div>
-        )}
-
-        {description && !change && (
-          <p className="text-xs text-cream-dim mt-3.5 pt-3 border-t border-line">{description}</p>
+    <div className={`card animate-rise p-5 transition-shadow hover:shadow-[0_12px_32px_-14px_rgb(21_23_21/0.25)] ${className}`}>
+      <div className="flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold text-muted">{title}</p>
+        {icon && <span className="flex size-9 items-center justify-center rounded-full bg-surface-2 text-foreground">{icon}</span>}
+      </div>
+      <div className="mt-3 flex flex-wrap items-end gap-x-3 gap-y-1">
+        <p className="font-data text-[28px] font-extrabold leading-none text-foreground sm:text-[32px]">{value}</p>
+        {hasChange && (
+          <span className={`stamp ${up ? 'stamp-up' : down ? 'stamp-down' : 'bg-surface-2 text-muted'}`}>
+            {up ? <TrendingUp size={12} aria-hidden /> : down ? <TrendingDown size={12} aria-hidden /> : null}
+            <span className="sr-only">{up ? 'Up' : down ? 'Down' : 'Unchanged'}</span>
+            {up ? '+' : ''}{Math.round(change * 10) / 10}%
+          </span>
         )}
       </div>
+      {description && <p className="mt-2 text-xs text-muted">{description}</p>}
     </div>
   )
 }
+
+/** Existing pages import this name. */
+export const StatCard = MetricCard

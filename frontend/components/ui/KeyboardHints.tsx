@@ -50,13 +50,13 @@ export function KeyboardShortcutsPanel() {
             {shortcuts
               .filter((s) => s.group === group)
               .map((shortcut, idx) => (
-                <div key={idx} className="flex items-center justify-between px-3 py-2 bg-surface rounded-[3px] border border-line">
+                <div key={idx} className="flex items-center justify-between px-3 py-2 bg-surface rounded-xl border border-line">
                   <span className="text-xs text-cream-dim">{shortcut.description}</span>
                   <div className="flex items-center gap-0.5">
                     {shortcut.keys.map((key, keyIdx) => (
                       <React.Fragment key={keyIdx}>
                         {keyIdx > 0 && <span className="mx-1 text-cream-dim/50">+</span>}
-                        <kbd className="px-2 py-1 rounded-[2px] bg-background text-cream-dim text-xs font-mono border border-line">
+                        <kbd className="px-2 py-1 rounded-lg bg-background text-cream-dim text-xs font-mono border border-line">
                           {key}
                         </kbd>
                       </React.Fragment>

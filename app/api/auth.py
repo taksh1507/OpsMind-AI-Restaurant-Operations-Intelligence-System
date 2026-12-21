@@ -9,6 +9,7 @@ import logging
 from typing import Optional
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 
@@ -34,7 +35,7 @@ from app.services.auth_service import (
 from app.services import user_service, password_reset_service
 from app.services.mailer import send_email
 from app.models.schemas import ForgotPasswordRequest, ResetPasswordRequest
-from app.models import User
+from app.models import Tenant, User
 from app.api.deps import get_current_user
 from app.core.config import settings
 from app.core.rate_limit import limit_request
@@ -370,7 +371,8 @@ async def logout_all(
 
 @router.get("/me")
 async def get_profile(
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """Get current authenticated user's profile.
     
@@ -389,6 +391,9 @@ async def get_profile(
     Returns:
         User profile with email, role, and tenant_id to confirm session scoping
     """
+    tenant_name = await db.scalar(
+        select(Tenant.name).where(Tenant.id == current_user.tenant_id)
+    )
     return {
         "status": "authenticated",
         "user": {
@@ -403,6 +408,7 @@ async def get_profile(
         },
         "tenant": {
             "id": current_user.tenant_id,
+            "name": tenant_name,
             "multi_tenant_isolation": True,
             "message": "This user can only see their own restaurant's data"
         }

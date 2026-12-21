@@ -1,4 +1,4 @@
-﻿'use client';
+'use client';
 
 /**
  * ToastContainer Component
@@ -42,7 +42,7 @@ export function ToastContainer() {
           key={toast.id}
           className={`
             pointer-events-auto
-            px-4 py-3 rounded-[3px] shadow-lg border
+            px-4 py-3 rounded-xl shadow-lg border
             flex items-center gap-3
             animate-in slide-in-from-right-4 fade-in duration-300
             ${

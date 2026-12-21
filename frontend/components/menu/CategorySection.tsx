@@ -39,7 +39,7 @@ function IconButton({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`p-1.5 rounded-[3px] border border-line text-cream-dim transition-colors ${
+      className={`p-1.5 rounded-xl border border-line text-cream-dim transition-colors ${
         danger ? 'hover:text-alert hover:border-alert/50' : 'hover:text-foreground hover:bg-surface-2'
       }`}
     >
@@ -60,10 +60,10 @@ export function CategorySection({
   onToggleAvailability,
 }: Props) {
   return (
-    <div className="ticket-perf relative rounded-[3px] border border-line bg-surface overflow-hidden">
+    <div className="relative rounded-xl border border-line bg-surface overflow-hidden">
       <div className="flex items-center justify-between px-6 py-4 border-b border-line">
         <div className="flex items-center gap-2.5">
-          <span className="w-[3px] h-[18px] bg-accent rounded-[2px]" />
+          <span className="w-[3px] h-[18px] bg-accent rounded-lg" />
           <div>
             <h2 className="font-display text-lg font-bold tracking-wide text-foreground">
               {category.name}
@@ -117,7 +117,7 @@ export function CategorySection({
                       <div className="text-xs text-cream-dim">{item.description}</div>
                     )}
                   </td>
-                  <td className="py-3 px-4 text-right text-accent font-semibold">
+                  <td className="py-3 px-4 text-right text-accent-ink font-semibold">
                     {money(item.price)}
                   </td>
                   <td className="py-3 px-4 text-right text-cream-dim">{money(item.cost_price)}</td>

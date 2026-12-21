@@ -4,6 +4,7 @@ import { useState } from 'react'
 import useSWR from 'swr'
 import { Users, UserPlus, Trash2, ShieldCheck, ShieldOff, Lock, KeyRound } from 'lucide-react'
 import { StatCard } from '@/components/ui'
+import { Modal } from '@/components/ui/Modal'
 import { TeamMemberFormModal } from '@/components/team/TeamMemberFormModal'
 import { useUserRole } from '@/hooks/useUserRole'
 import { showToast } from '@/hooks/useWebSocket'
@@ -11,9 +12,10 @@ import {
   fetchTeam,
   updateTeamMember,
   deleteTeamMember,
+  resetTeamMemberPassword,
   extractApiError,
 } from '@/lib/team-api'
-import type { TeamMember, AssignableRole } from '@/types/team'
+import type { TeamMember, AssignableRole, CreateTeamMemberResult } from '@/types/team'
 
 export default function TeamPage() {
   const { isOwner, userId, loading: roleLoading } = useUserRole()
@@ -21,6 +23,7 @@ export default function TeamPage() {
     revalidateOnFocus: false,
   })
   const [modalOpen, setModalOpen] = useState(false)
+  const [reset, setReset] = useState<CreateTeamMemberResult | null>(null)
 
   const members = data ?? []
   const activeCount = members.filter((m) => m.is_active).length
@@ -46,6 +49,16 @@ export default function TeamPage() {
     }
   }
 
+  const resetPassword = async (m: TeamMember) => {
+    if (!window.confirm(`Issue ${m.email} a new one-time password? Their current sessions will be signed out.`)) return
+    try {
+      setReset(await resetTeamMemberPassword(m.id))
+      await mutate()
+    } catch (e) {
+      showToast(extractApiError(e) || 'Reset failed', 'error')
+    }
+  }
+
   const remove = async (m: TeamMember) => {
     if (!window.confirm(`Remove ${m.email}? They will lose access immediately.`)) return
     try {
@@ -59,10 +72,10 @@ export default function TeamPage() {
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-accent/20 pb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="border-b border-line pb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-bold text-foreground mb-1 flex items-center gap-3">
-            <Users size={32} className="text-accent" />
+            <Users size={32} className="text-accent-ink" />
             Team &amp; Access
           </h1>
           <p className="text-cream-dim">
@@ -74,7 +87,7 @@ export default function TeamPage() {
         {isOwner && (
           <button
             onClick={() => setModalOpen(true)}
-            className="flex items-center gap-2 px-4 py-2 rounded-[3px] bg-accent text-white font-medium hover:opacity-90 transition-opacity"
+            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent text-charcoal font-medium hover:opacity-90 transition-opacity"
           >
             <UserPlus size={18} /> Add teammate
           </button>
@@ -82,8 +95,8 @@ export default function TeamPage() {
       </div>
 
       {!isOwner && !roleLoading && (
-        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-[3px] px-4 py-2">
-          <Lock size={14} className="text-accent" />
+        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-xl px-4 py-2">
+          <Lock size={14} className="text-accent-ink" />
           Only the owner can add teammates or change access.
         </div>
       )}
@@ -101,13 +114,13 @@ export default function TeamPage() {
 
       {isLoading && <p className="text-cream-dim">Loading team…</p>}
       {error && (
-        <p className="text-alert bg-alert/10 border border-alert/30 rounded-[3px] px-4 py-3">
+        <p className="text-alert bg-alert/10 border border-alert/30 rounded-xl px-4 py-3">
           {extractApiError(error) || 'Failed to load the team. Please refresh to retry.'}
         </p>
       )}
 
       {!isLoading && !error && (
-        <div className="ticket-perf rounded-[3px] border border-line bg-surface overflow-hidden">
+        <div className="rounded-xl border border-line bg-surface overflow-hidden">
           {members.length === 0 ? (
             <p className="px-6 py-8 text-sm text-cream-dim text-center">
               No teammates yet.
@@ -139,7 +152,7 @@ export default function TeamPage() {
                             {isSelf && <span className="ml-2 text-xs text-cream-dim">(you)</span>}
                           </div>
                           {m.must_change_password && (
-                            <div className="text-xs text-accent flex items-center gap-1 mt-0.5">
+                            <div className="text-xs text-accent-ink flex items-center gap-1 mt-0.5">
                               <KeyRound size={12} /> Temporary password — must reset on login
                             </div>
                           )}
@@ -149,7 +162,7 @@ export default function TeamPage() {
                             <select
                               value={m.role}
                               onChange={(e) => changeRole(m, e.target.value as AssignableRole)}
-                              className="px-2 py-1 rounded-[3px] bg-background border border-line text-foreground focus:border-accent focus:outline-none"
+                              className="px-2 py-1 rounded-xl bg-background border border-line text-foreground focus:border-accent focus:outline-none"
                             >
                               <option value="staff">Staff</option>
                               <option value="manager">Manager</option>
@@ -175,16 +188,25 @@ export default function TeamPage() {
                                     title={m.is_active ? 'Revoke access' : 'Restore access'}
                                     aria-label={m.is_active ? 'Revoke access' : 'Restore access'}
                                     onClick={() => toggleActive(m)}
-                                    className="p-1.5 rounded-[3px] border border-line text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
+                                    className="p-1.5 rounded-xl border border-line text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
                                   >
                                     {m.is_active ? <ShieldOff size={16} /> : <ShieldCheck size={16} />}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Reset password"
+                                    aria-label="Reset password"
+                                    onClick={() => resetPassword(m)}
+                                    className="p-1.5 rounded-xl border border-line text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
+                                  >
+                                    <KeyRound size={16} />
                                   </button>
                                   <button
                                     type="button"
                                     title="Remove"
                                     aria-label="Remove teammate"
                                     onClick={() => remove(m)}
-                                    className="p-1.5 rounded-[3px] border border-line text-cream-dim hover:text-alert hover:border-alert/50 transition-colors"
+                                    className="p-1.5 rounded-xl border border-line text-cream-dim hover:text-alert hover:border-alert/50 transition-colors"
                                   >
                                     <Trash2 size={16} />
                                   </button>
@@ -204,6 +226,16 @@ export default function TeamPage() {
           )}
         </div>
       )}
+
+      <Modal open={reset !== null} onClose={() => setReset(null)} title="New one-time password">
+        {reset && (
+          <div className="space-y-3 text-sm">
+            <p><span className="font-bold">{reset.member.email}</span> must sign in with this password and then choose a new one. It is shown only once.</p>
+            <code className="font-data block break-all rounded-xl bg-surface-2 px-3 py-2 text-base font-bold">{reset.temp_password}</code>
+            <button type="button" onClick={() => navigator.clipboard.writeText(reset.temp_password).then(() => showToast('Copied', 'success'))} className="rounded-full bg-charcoal px-4 py-2 font-bold text-white">Copy password</button>
+          </div>
+        )}
+      </Modal>
 
       <TeamMemberFormModal
         open={modalOpen}

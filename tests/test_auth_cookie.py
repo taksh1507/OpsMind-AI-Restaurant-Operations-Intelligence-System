@@ -82,3 +82,13 @@ async def test_refresh_without_cookie_is_unauthorized(db_session):
         resp = await client.post("/api/v1/auth/refresh", json={})
 
     assert resp.status_code == 401
+
+
+async def test_me_includes_restaurant_name(db_session):
+    app = _build_app(db_session)
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        reg = await client.post("/api/v1/auth/register", json=_register_payload("me@example.com"))
+        token = reg.json()["access_token"]
+        me = await client.get("/api/v1/auth/me", headers={"Authorization": f"Bearer {token}"})
+    assert me.status_code == 200
+    assert me.json()["tenant"]["name"] == "Test Bistro"

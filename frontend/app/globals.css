@@ -1,131 +1,96 @@
-@import url('https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500;600&display=swap');
 @import "tailwindcss";
 
-/* "The Pass" — Kitchen Ticket Rail Theme */
+/* OpsMind AI design system. All colour, radius and type decisions live here;
+   components consume these tokens through Tailwind utilities. */
 :root {
-  --background: #1A1613;
-  --foreground: #F0E6D2;
-  --surface: #241F1B;
-  --surface-2: #2C2621;
-  --line: #3A322B;
-  --accent: #C77D3F;
-  --accent-dim: #8f5a2c;
-  --cream-dim: #B8A88C;
-  --success: #7A9471;
-  --alert: #C1442E;
+  --lime: #DFFF00;
+  --lime-soft: #EAFF65;
+  --charcoal: #191B19;
+  --charcoal-2: #242624;
+  --background: #ECEEEC;
+  --surface: #F7F8F6;
+  --surface-2: #E6E9E4;
+  --foreground: #151715;
+  --muted: #656965;
+  --line: #E1E4DF;
+  --success: #22A06B;
+  --warning: #F5B942;
+  --alert: #E85858;
+  /* Lime is a fill colour. `accent-ink` is its readable text/icon counterpart on light surfaces. */
+  --accent: var(--lime);
+  --accent-ink: #4B5800;
+  --accent-dim: #C9E600;
+  --shadow-card: 0 1px 2px rgb(21 23 21 / 0.04), 0 8px 24px -12px rgb(21 23 21 / 0.12);
 }
 
 @theme inline {
+  --color-lime: var(--lime);
+  --color-lime-soft: var(--lime-soft);
+  --color-charcoal: var(--charcoal);
+  --color-charcoal-2: var(--charcoal-2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-dim: var(--accent-dim);
-  --color-cream-dim: var(--cream-dim);
+  --color-cream-dim: var(--muted);
+  --color-muted: var(--muted);
   --color-success: var(--success);
+  --color-warning: var(--warning);
   --color-alert: var(--alert);
-  --font-display: 'Barlow Condensed', sans-serif;
-  --font-body: 'Inter', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
+  --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --shadow-card: var(--shadow-card);
 }
 
-/* Legacy color scales from tailwind.config.ts. Tailwind v4 resolves theme
-   tokens from CSS (@theme), not the JS config, so these must be declared here
-   for the `electric-*` / `slate-*` / `warning` utilities used across the app
-   to render. Values mirror tailwind.config.ts. */
+/* Legacy colour scales still referenced by a few components, retoned to the new palette. */
 @theme {
-  --color-electric-50: #FBF0E7;
-  --color-electric-100: #F5DDC6;
-  --color-electric-200: #EBBD93;
-  --color-electric-300: #DE9C64;
-  --color-electric-400: #D2894B;
-  --color-electric-500: #C77D3F;
-  --color-electric-600: #A5652F;
-  --color-electric-700: #8f5a2c;
-  --color-electric-800: #6B4522;
-  --color-electric-900: #4C3119;
-  --color-electric-950: #2E1D0F;
-
-  --color-slate-50: #F0E6D2;
-  --color-slate-100: #E4D7BC;
-  --color-slate-200: #CBB995;
-  --color-slate-300: #B8A88C;
-  --color-slate-400: #9C8A73;
-  --color-slate-500: #6E5F4C;
-  --color-slate-600: #4A3F33;
-  --color-slate-700: #3A322B;
-  --color-slate-800: #2C2621;
-  --color-slate-900: #241F1B;
-  --color-slate-950: #1A1613;
-
-  --color-warning: #D9A441;
+  --color-electric-100: #F2FBB0;
+  --color-electric-200: #EAFF65;
+  --color-electric-300: #4B5800;
+  --color-electric-400: #DFFF00;
+  --color-electric-500: #DFFF00;
+  --color-electric-600: #191B19;
+  --color-electric-950: #191B19;
+  --color-slate-700: #E1E4DF;
 }
 
-html {
-  scroll-behavior: smooth;
-}
-
-html.dark {
-  color-scheme: dark;
-}
+html { scroll-behavior: smooth; color-scheme: light; }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1, h2, h3, .font-display {
-  font-family: 'Barlow Condensed', sans-serif;
-  letter-spacing: 0.01em;
-}
+h1, h2, h3, .font-display { letter-spacing: -0.015em; font-weight: 700; }
+.font-data, .tnum { font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
 
-.font-mono, .font-data {
-  font-family: 'IBM Plex Mono', monospace;
-}
+:focus-visible { outline: 2px solid var(--charcoal); outline-offset: 2px; border-radius: 8px; }
+.on-dark :focus-visible { outline-color: var(--lime); }
 
-/* Ticket perforation top edge, used on stat cards */
-.ticket-perf::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 16px;
-  right: 16px;
-  border-top: 2px dashed var(--line);
-}
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--shadow-card); }
+.card-dark { background: var(--charcoal); color: #F7F8F6; border-radius: 24px; box-shadow: var(--shadow-card); }
 
-/* Stamp badge, replaces the old glow pill */
-.stamp {
-  font-family: 'Barlow Condensed', sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  padding: 2px 8px;
-  border-radius: 2px;
-  transform: rotate(-3deg);
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-.stamp-up {
-  color: var(--success);
-  border: 1.5px solid var(--success);
-  background: rgba(122, 148, 113, 0.08);
-}
-.stamp-down {
-  color: var(--alert);
-  border: 1.5px solid var(--alert);
-  background: rgba(193, 68, 46, 0.08);
-}
+/* Trend pill (kept under the old class names so existing pages restyle). */
+.stamp { font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; display: inline-flex; align-items: center; gap: 4px; font-variant-numeric: tabular-nums; }
+.stamp-up { color: #14744D; background: rgb(34 160 107 / 0.14); }
+.stamp-down { color: #B93A3A; background: rgb(232 88 88 / 0.14); }
 
-/* Ticket-print entrance animation for new/urgent items */
-@keyframes ticket-print {
-  from { transform: scaleY(0); opacity: 0; transform-origin: top; }
-  to { transform: scaleY(1); opacity: 1; transform-origin: top; }
-}
-.animate-ticket-print {
-  animation: ticket-print 0.25s ease-out;
+.scroll-x { overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.scroll-x::-webkit-scrollbar { display: none; }
+
+@keyframes shimmer { to { background-position: -200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--surface-2) 25%, var(--line) 37%, var(--surface-2) 63%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; border-radius: 12px; }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: rise 0.25s ease-out; }
+.animate-ticket-print { animation: rise 0.25s ease-out; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
 }

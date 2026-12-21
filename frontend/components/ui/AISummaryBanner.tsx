@@ -1,8 +1,9 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState } from 'react'
 import { Sparkles, AlertTriangle, TrendingUp } from 'lucide-react'
 import apiClient from '@/lib/api-client'
+import { extractApiError } from '@/lib/menu-api'
 
 interface AIBriefing {
   health_assessment?: string
@@ -55,8 +56,7 @@ export function AISummaryBanner() {
           setError('Could not generate AI summary')
         }
       } catch (err) {
-        console.error('Error fetching AI summary:', err)
-        setError('Unable to generate AI insights')
+        setError(extractApiError(err) ?? 'Unable to generate AI insights')
       } finally {
         setLoading(false)
       }
@@ -67,12 +67,12 @@ export function AISummaryBanner() {
 
   if (error) {
     return (
-      <div className="w-full bg-red-900/20 border border-red-500/30 rounded-[3px] p-6 ">
-        <div className="flex items-start gap-4">
-          <AlertTriangle size={24} className="text-red-400 mt-1 flex-shrink-0" />
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold text-red-300 mb-2">AI Analysis Unavailable</h3>
-            <p className="text-red-200 text-sm">{error}</p>
+      <div role="alert" className="w-full rounded-3xl border border-alert/30 bg-alert/10 p-5">
+        <div className="flex items-start gap-3">
+          <AlertTriangle size={22} className="mt-0.5 shrink-0 text-alert" aria-hidden />
+          <div>
+            <h3 className="text-base font-extrabold">AI analysis unavailable</h3>
+            <p className="mt-1 text-sm">{error}</p>
           </div>
         </div>
       </div>
@@ -80,71 +80,26 @@ export function AISummaryBanner() {
   }
 
   return (
-    <div className="relative w-full bg-surface ticket-perf border border-line rounded-[3px] p-6 overflow-hidden">
-      {/* Animated background pulse */}
-      <div className="absolute inset-0 -z-10">
-        <div
-          className="absolute inset-0 hidden"
-          style={{
-            animation: 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-          }}
-        />
-      </div>
-
+    <div className="card-dark on-dark w-full p-6">
       <div className="flex items-start gap-4">
-        {/* AI Icon with pulse animation */}
-        <div className="relative flex-shrink-0">
-          <div
-            className="absolute inset-0 bg-electric-400/20 rounded-[3px] blur-lg animate-pulse"
-            style={{
-              animation: 'pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-            }}
-          />
-          <div className="relative bg-surface ticket-perf rounded-[3px] p-3">
-            {loading ? (
-              <div className="w-6 h-6 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <Sparkles size={24} className="text-white" />
-            )}
-          </div>
-        </div>
-
-        {/* Content */}
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-lime text-charcoal">
+          {loading ? <span className="size-5 animate-spin rounded-full border-2 border-charcoal/30 border-t-charcoal" /> : <Sparkles size={22} aria-hidden />}
+        </span>
         <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <h3 className="text-lg font-bold text-electric-200">AI Strategic Insight</h3>
-            {cacheHit && (
-              <span className="px-2 py-1 bg-accent/20 border border-accent/30 rounded text-xs text-accent font-medium">
-                Cached
-              </span>
-            )}
+          <div className="mb-2 flex items-center gap-2">
+            <h3 className="text-lg font-extrabold">AI strategic insight</h3>
+            {cacheHit && <span className="rounded-full bg-white/15 px-2 py-0.5 text-xs font-bold">Cached</span>}
           </div>
-
           {loading ? (
-            <div className="space-y-2">
-              <div className="h-4 bg-slate-700/30 rounded animate-pulse w-3/4" />
-              <div className="h-4 bg-slate-700/30 rounded animate-pulse w-1/2" />
-            </div>
+            <div className="space-y-2"><div className="skeleton h-4 w-3/4 opacity-20" /><div className="skeleton h-4 w-1/2 opacity-20" /></div>
           ) : summary ? (
-            <p className="text-electric-100 text-base leading-relaxed font-medium">
-              {summary}
-            </p>
+            <p className="text-base font-medium leading-relaxed">{summary}</p>
           ) : (
-            <p className="text-cream-dim text-sm italic">
-              No AI insights available at this time.
-            </p>
+            <p className="text-sm italic text-white/60">No AI insights available at this time.</p>
           )}
-
-          {/* Call-to-action hint */}
-          <div className="mt-4 flex items-center gap-2 text-xs text-electric-300">
-            <TrendingUp size={14} />
-            <span>AI-generated analysis</span>
-          </div>
+          <div className="mt-4 flex items-center gap-2 text-xs text-white/60"><TrendingUp size={14} aria-hidden /><span>AI-generated analysis</span></div>
         </div>
       </div>
-
-      {/* Decorative corner accent */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-accent/5 rounded-bl-3xl -z-10" />
     </div>
   )
 }

@@ -54,12 +54,12 @@ export default function LoginPage() {
 
   return (
     <AuthShell>
-      <div className="rounded-[4px] border border-line bg-surface p-6 shadow-2xl sm:p-8">
+      <div className="card p-6 sm:p-8">
         <div className="mb-6">
-          <div className="mb-4 inline-flex rounded-[3px] border border-accent/25 bg-accent/10 p-2.5 text-accent">
+          <div className="mb-4 inline-flex rounded-xl border border-accent/25 bg-accent/10 p-2.5 text-accent-ink">
             <LogIn size={22} />
           </div>
-          <h1 className="font-display text-3xl font-bold tracking-wide text-foreground">
+          <h1 className="text-3xl font-extrabold text-foreground">
             Welcome back
           </h1>
           <p className="mt-1 text-sm text-cream-dim">Sign in to your OpsMind workspace.</p>
@@ -98,14 +98,14 @@ export default function LoginPage() {
           {error && (
             <div
               role="alert"
-              className="flex items-start gap-2 rounded-[3px] border border-alert/40 bg-alert/10 p-3"
+              className="flex items-start gap-2 rounded-xl border border-alert/40 bg-alert/10 p-3"
             >
               <AlertCircle className="mt-0.5 flex-shrink-0 text-alert" size={18} />
               <p className="text-sm text-alert">{error}</p>
             </div>
           )}
           {isSuccess && (
-            <div className="rounded-[3px] border border-success/40 bg-success/10 p-3">
+            <div className="rounded-xl border border-success/40 bg-success/10 p-3">
               <p className="text-sm font-medium text-success">Signed in — redirecting…</p>
             </div>
           )}
@@ -113,7 +113,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={isLoading || isSuccess}
-            className="flex w-full items-center justify-center gap-2 rounded-[3px] bg-accent py-3 font-display text-sm font-semibold uppercase tracking-wide text-background shadow-lg transition-colors hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60"
+            className="flex w-full items-center justify-center gap-2 rounded-full bg-accent py-3 text-sm font-bold text-charcoal transition-colors hover:bg-accent-dim disabled:cursor-not-allowed disabled:opacity-60"
           >
             {isLoading ? (
               <>
@@ -129,11 +129,12 @@ export default function LoginPage() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-cream-dim">
+        <p className="mt-4 text-center text-sm"><Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">Forgot your password?</Link></p>
+        <p className="mt-3 text-center text-sm text-cream-dim">
           Don’t have an account?{' '}
           <Link
             href="/register"
-            className="font-semibold text-accent transition-colors hover:text-accent-dim"
+            className="font-semibold text-accent-ink transition-colors hover:underline"
           >
             Create one
           </Link>

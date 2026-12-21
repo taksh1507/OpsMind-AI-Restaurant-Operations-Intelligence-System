@@ -26,7 +26,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/60" onClick={onClose} aria-hidden />
-      <div className="relative w-full max-w-lg bg-surface border border-line rounded-[3px] ticket-perf shadow-xl">
+      <div className="relative w-full max-w-lg bg-surface border border-line rounded-xl shadow-xl">
         <div className="flex items-center justify-between px-6 py-4 border-b border-line">
           <h3 className="font-display text-lg font-bold tracking-wide text-foreground">
             {title}
@@ -34,7 +34,7 @@ export function Modal({ open, title, onClose, children }: ModalProps) {
           <button
             onClick={onClose}
             aria-label="Close"
-            className="p-1 rounded-[3px] text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
+            className="p-1 rounded-xl text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
           >
             <X size={18} />
           </button>

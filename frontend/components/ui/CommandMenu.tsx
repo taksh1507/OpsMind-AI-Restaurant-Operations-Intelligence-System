@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import React, { useCallback, useEffect, useState } from 'react'
 import { Command, defaultFilter } from 'cmdk'
@@ -87,7 +87,7 @@ export function CommandMenu() {
       />
 
       {/* Command Menu */}
-      <div role="dialog" aria-modal="true" aria-label="Global search" className="relative w-full max-w-2xl mx-4 shadow-2xl rounded-[3px] border border-line bg-surface">
+      <div role="dialog" aria-modal="true" aria-label="Global search" className="relative w-full max-w-2xl mx-4 shadow-2xl rounded-xl border border-line bg-surface">
         <Command filter={(value, input) => value.startsWith("search-result:") ? 1 : defaultFilter(value, input)} className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-xs [&_[cmdk-group-heading]]:text-cream-dim [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group]:overflow-hidden [&_[cmdk-group]]:px-1.5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5">
           <div className="flex items-center border-b border-line px-4 py-3">
             <Search className="mr-2 h-4 w-4 shrink-0 opacity-50" />
@@ -96,7 +96,7 @@ export function CommandMenu() {
               placeholder={canManage ? 'Search menu, staff, or navigate...' : 'Search menu or navigate...'}
               value={query}
               maxLength={100}
-              className="flex h-11 w-full rounded-[3px] bg-transparent py-3 text-sm outline-none placeholder:text-cream-dim text-foreground"
+              className="flex h-11 w-full rounded-xl bg-transparent py-3 text-sm outline-none placeholder:text-cream-dim text-foreground"
               onValueChange={handleSearch}
             />
           </div>
@@ -106,7 +106,7 @@ export function CommandMenu() {
               No results found.
             </Command.Empty>}
 
-            {error && <p role="alert" className="px-4 py-2 text-sm text-red-400">{error}</p>}
+            {error && <p role="alert" className="px-4 py-2 text-sm text-alert">{error}</p>}
             {loading && <p role="status" className="px-4 py-2 text-sm text-cream-dim">Searching…</p>}
             {/* Search Results */}
             {searchResults.length > 0 && (

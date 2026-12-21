@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState } from 'react'
 import {
@@ -59,7 +59,7 @@ export function TopItemsChart() {
 
   if (loading) {
     return (
-      <div className="h-96 w-full bg-surface/30 border border-line/50 rounded-[3px] p-6 flex items-center justify-center">
+      <div className="h-96 w-full bg-surface/30 border border-line/50 rounded-xl p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-line border-t-electric-400 rounded-full animate-spin" />
           <p className="text-cream-dim text-sm">Loading items data...</p>
@@ -70,9 +70,9 @@ export function TopItemsChart() {
 
   if (error || items.length === 0) {
     return (
-      <div className="h-96 w-full bg-surface/30 border border-line/50 rounded-[3px] p-6 flex items-center justify-center">
+      <div className="h-96 w-full bg-surface/30 border border-line/50 rounded-xl p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <AlertCircle size={24} className="text-red-400" />
+          <AlertCircle size={24} className="text-alert" />
           <p className="text-cream-dim">{error || 'No items data available'}</p>
         </div>
       </div>
@@ -87,19 +87,19 @@ export function TopItemsChart() {
   // Color mapping based on quantity sold (performance)
   const getColorIntensity = (quantity: number, maxQuantity: number) => {
     const ratio = quantity / maxQuantity
-    if (ratio >= 0.8) return '#DE9C64' // Bright copper for top performers
-    if (ratio >= 0.6) return '#C77D3F' // Copper
-    if (ratio >= 0.4) return '#A5652F' // Deep copper
-    return '#6B4522' // Darkest copper
+    if (ratio >= 0.8) return '#C8E600' // Bright copper for top performers
+    if (ratio >= 0.6) return '#191B19' // Copper
+    if (ratio >= 0.4) return '#656965'
+    return '#9AA09A'
   }
 
   const maxQuantity = Math.max(...itemsWithMetrics.map((i) => i.quantity_sold))
 
   return (
-    <div className="w-full bg-surface/30 border border-accent/20 rounded-[3px] p-6 ">
+    <div className="w-full bg-surface/30 border border-line rounded-xl p-6 ">
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <span className="w-[3px] h-[18px] bg-accent rounded-[2px]" />
+          <span className="w-[3px] h-[18px] bg-accent rounded-lg" />
           <h2 className="font-display text-lg font-bold tracking-wide text-foreground">Top-Selling Items</h2>
         </div>
         <p className="text-cream-dim text-sm mt-2">
@@ -110,10 +110,10 @@ export function TopItemsChart() {
       <div className="overflow-x-auto">
         <ResponsiveContainer width="100%" height={350} minWidth={500}>
           <BarChart data={itemsWithMetrics} margin={{ top: 20, right: 30, left: 0, bottom: 60 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="#3A322B" opacity={0.5} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E1E4DF" opacity={0.5} />
             <XAxis
               dataKey="displayName"
-              stroke="#B8A88C"
+              stroke="#656965"
               style={{
                 fontSize: '11px',
               }}
@@ -122,7 +122,7 @@ export function TopItemsChart() {
               height={100}
             />
             <YAxis
-              stroke="#B8A88C"
+              stroke="#656965"
               style={{
                 fontSize: '12px',
               }}
@@ -148,13 +148,13 @@ export function TopItemsChart() {
       </div>
 
       <div className="mt-6 grid grid-cols-2 gap-4 text-sm">
-        <div className="bg-accent/10 border border-line rounded-[3px] p-3">
+        <div className="bg-accent/10 border border-line rounded-xl p-3">
           <p className="text-cream-dim">Total Items Sold</p>
           <p className="text-electric-300 font-bold text-lg">
             {itemsWithMetrics.reduce((sum, item) => sum + item.quantity_sold, 0)}
           </p>
         </div>
-        <div className="bg-success/10 border border-success/30 rounded-[3px] p-3">
+        <div className="bg-success/10 border border-success/30 rounded-xl p-3">
           <p className="text-cream-dim">Total Revenue (Top 8)</p>
           <p className="text-success font-bold text-lg">
             {formatRupee(itemsWithMetrics.reduce((sum, item) => sum + item.revenue_generated, 0))}
@@ -167,19 +167,19 @@ export function TopItemsChart() {
         <p className="text-cream-dim text-xs font-semibold mb-3">Performance Legend:</p>
         <div className="grid grid-cols-4 gap-3">
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#DE9C64' }} />
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#C8E600' }} />
             <span className="text-cream-dim text-xs">80%+ Sales</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#C77D3F' }} />
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#191B19' }} />
             <span className="text-cream-dim text-xs">60-80%</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#A5652F' }} />
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#656965' }} />
             <span className="text-cream-dim text-xs">40-60%</span>
           </div>
           <div className="flex items-center gap-2">
-            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#6B4522' }} />
+            <div className="w-4 h-4 rounded" style={{ backgroundColor: '#9AA09A' }} />
             <span className="text-cream-dim text-xs">&lt;40%</span>
           </div>
         </div>

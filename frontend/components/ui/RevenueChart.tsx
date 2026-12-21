@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useEffect, useState } from 'react'
 import {
@@ -27,8 +27,8 @@ interface IChartData {
 }
 
 const COLORS = {
-  revenue: '#C77D3F', // Copper (accent)
-  cost: '#C1442E', // Alert red
+  revenue: '#191B19', // Copper (accent)
+  cost: '#E85858', // Alert red
 }
 
 export function RevenueChart() {
@@ -63,7 +63,7 @@ export function RevenueChart() {
 
   if (loading) {
     return (
-      <div className="h-80 w-full bg-surface/30 border border-line/50 rounded-[3px] p-6 flex items-center justify-center">
+      <div className="h-80 w-full bg-surface/30 border border-line/50 rounded-xl p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-line border-t-electric-400 rounded-full animate-spin" />
           <p className="text-cream-dim text-sm">Loading chart data...</p>
@@ -74,9 +74,9 @@ export function RevenueChart() {
 
   if (error || data.length === 0) {
     return (
-      <div className="h-80 w-full bg-surface/30 border border-line/50 rounded-[3px] p-6 flex items-center justify-center">
+      <div className="h-80 w-full bg-surface/30 border border-line/50 rounded-xl p-6 flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <AlertCircle size={24} className="text-red-400" />
+          <AlertCircle size={24} className="text-alert" />
           <p className="text-cream-dim">{error || 'No data available'}</p>
         </div>
       </div>
@@ -95,7 +95,7 @@ export function RevenueChart() {
   const CustomTooltip = ({ active, payload }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-surface/95 border border-line rounded-[3px] p-3 ">
+        <div className="bg-surface/95 border border-line rounded-xl p-3 ">
           <p className="text-cream-dim text-sm font-display font-semibold tracking-wide">{payload[0].payload.date}</p>
           {payload.map((entry: any, index: number) => (
             <p
@@ -113,10 +113,10 @@ export function RevenueChart() {
   }
 
   return (
-    <div className="w-full bg-surface/30 border border-accent/20 rounded-[3px] p-6 ">
+    <div className="w-full bg-surface/30 border border-line rounded-xl p-6 ">
       <div className="mb-6">
         <div className="flex items-center gap-2.5">
-          <span className="w-[3px] h-[18px] bg-accent rounded-[2px]" />
+          <span className="w-[3px] h-[18px] bg-accent rounded-lg" />
           <h2 className="font-display text-lg font-bold tracking-wide text-foreground">Revenue vs. Cost Trends</h2>
         </div>
         <p className="text-cream-dim text-sm mt-2">
@@ -137,16 +137,16 @@ export function RevenueChart() {
                 <stop offset="95%" stopColor={COLORS.cost} stopOpacity={0} />
               </linearGradient>
             </defs>
-            <CartesianGrid strokeDasharray="3 3" stroke="#3A322B" opacity={0.5} />
+            <CartesianGrid strokeDasharray="3 3" stroke="#E1E4DF" opacity={0.5} />
             <XAxis
               dataKey="date"
-              stroke="#B8A88C"
+              stroke="#656965"
               style={{
                 fontSize: '12px',
               }}
             />
             <YAxis
-              stroke="#B8A88C"
+              stroke="#656965"
               style={{
                 fontSize: '12px',
               }}
@@ -186,19 +186,19 @@ export function RevenueChart() {
       </div>
 
       <div className="mt-6 grid grid-cols-3 gap-4 text-sm">
-        <div className="bg-accent/10 border border-line rounded-[3px] p-3">
+        <div className="bg-accent/10 border border-line rounded-xl p-3">
           <p className="text-cream-dim">Avg Daily Revenue</p>
           <p className="text-electric-300 font-bold text-lg">
             {formatRupee(data.reduce((sum, d) => sum + d.revenue, 0) / data.length)}
           </p>
         </div>
-        <div className="bg-alert/10 border border-alert/30 rounded-[3px] p-3">
+        <div className="bg-alert/10 border border-alert/30 rounded-xl p-3">
           <p className="text-cream-dim">Avg Daily Cost</p>
           <p className="text-alert font-bold text-lg">
             {formatRupee(data.reduce((sum, d) => sum + d.cost, 0) / data.length)}
           </p>
         </div>
-        <div className="bg-success/10 border border-success/30 rounded-[3px] p-3">
+        <div className="bg-success/10 border border-success/30 rounded-xl p-3">
           <p className="text-cream-dim">Avg Daily Profit</p>
           <p className="text-success font-bold text-lg">
             {formatRupee(

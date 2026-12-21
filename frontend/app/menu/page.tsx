@@ -131,10 +131,10 @@ export default function MenuPage() {
 
   return (
     <div className="space-y-8">
-      <div className="border-b border-accent/20 pb-6 flex flex-wrap items-end justify-between gap-4">
+      <div className="border-b border-line pb-6 flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="font-display text-4xl font-bold text-foreground mb-1 flex items-center gap-3">
-            <UtensilsCrossed size={32} className="text-accent" />
+            <UtensilsCrossed size={32} className="text-accent-ink" />
             Menu Management
           </h1>
           <p className="text-cream-dim">
@@ -147,7 +147,7 @@ export default function MenuPage() {
           <div className="flex gap-3">
             <button
               onClick={openAddCategory}
-              className="flex items-center gap-2 px-4 py-2 rounded-[3px] border border-line text-foreground hover:bg-surface-2 transition-colors"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl border border-line text-foreground hover:bg-surface-2 transition-colors"
             >
               <FolderPlus size={18} /> Add Category
             </button>
@@ -155,7 +155,7 @@ export default function MenuPage() {
               onClick={() => openAddItem()}
               disabled={categories.length === 0}
               title={categories.length === 0 ? 'Create a category first' : undefined}
-              className="flex items-center gap-2 px-4 py-2 rounded-[3px] bg-accent text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-accent text-charcoal font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Plus size={18} /> Add Item
             </button>
@@ -164,8 +164,8 @@ export default function MenuPage() {
       </div>
 
       {!canManage && (
-        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-[3px] px-4 py-2">
-          <Lock size={14} className="text-accent" />
+        <div className="flex items-center gap-2 text-sm text-cream-dim bg-surface-2 border border-line rounded-xl px-4 py-2">
+          <Lock size={14} className="text-accent-ink" />
           You have view-only access. Ask an owner or manager to change the menu.
         </div>
       )}
@@ -184,14 +184,14 @@ export default function MenuPage() {
 
       {isLoading && <p className="text-cream-dim">Loading menu…</p>}
       {error && (
-        <p className="text-alert bg-alert/10 border border-alert/30 rounded-[3px] px-4 py-3">
+        <p className="text-alert bg-alert/10 border border-alert/30 rounded-xl px-4 py-3">
           Failed to load the menu. Please refresh to retry.
         </p>
       )}
 
       {!isLoading && !error && categories.length === 0 && (
-        <div className="ticket-perf rounded-[3px] border border-line bg-surface px-6 py-12 text-center">
-          <UtensilsCrossed size={40} className="text-accent mx-auto mb-3" />
+        <div className="rounded-xl border border-line bg-surface px-6 py-12 text-center">
+          <UtensilsCrossed size={40} className="text-accent-ink mx-auto mb-3" />
           <h2 className="font-display text-xl font-bold text-foreground mb-1">Your menu is empty</h2>
           <p className="text-cream-dim mb-5">
             {canManage
@@ -201,7 +201,7 @@ export default function MenuPage() {
           {canManage && (
             <button
               onClick={openAddCategory}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-[3px] bg-accent text-white font-medium hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-accent text-charcoal font-medium hover:opacity-90 transition-opacity"
             >
               <FolderPlus size={18} /> Create a category
             </button>

@@ -6,7 +6,7 @@ import { extractApiError } from '@/lib/menu-api'
 import type { Category, CategoryInput } from '@/types/menu'
 
 const inputClass =
-  'w-full px-4 py-2 rounded-[3px] bg-background border border-line text-foreground focus:border-accent focus:outline-none transition-colors'
+  'w-full px-4 py-2 rounded-xl bg-background border border-line text-foreground focus:border-accent focus:outline-none transition-colors'
 const labelClass =
   'block text-sm font-display font-semibold tracking-wide text-cream-dim mb-2'
 
@@ -59,7 +59,7 @@ export function CategoryFormModal({ open, initial, onClose, onSubmit }: Props) {
     <Modal open={open} title={initial ? 'Edit Category' : 'Add Category'} onClose={onClose}>
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <p className="text-sm text-alert bg-alert/10 border border-alert/30 rounded-[3px] px-3 py-2">
+          <p className="text-sm text-alert bg-alert/10 border border-alert/30 rounded-xl px-3 py-2">
             {error}
           </p>
         )}
@@ -95,14 +95,14 @@ export function CategoryFormModal({ open, initial, onClose, onSubmit }: Props) {
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 rounded-[3px] border border-line text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
+            className="px-4 py-2 rounded-xl border border-line text-cream-dim hover:text-foreground hover:bg-surface-2 transition-colors"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="px-4 py-2 rounded-[3px] bg-accent text-white font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
+            className="px-4 py-2 rounded-xl bg-accent text-charcoal font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save'}
           </button>
