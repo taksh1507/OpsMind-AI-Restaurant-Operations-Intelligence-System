@@ -26,6 +26,15 @@ POLICIES = {
     "forgot-password": (5, 3600),
     "reset-password": (10, 900),
     "test-models": (6, 300),
+    "track": (120, 60),
+    "otp-check": (20, 300),
+    # Pickup verification is limited per order, staff account and restaurant.
+    "pickup-order": (8, 300),
+    "pickup-staff": (30, 300),
+    "pickup-tenant": (120, 300),
+    "customer-login": (10, 300),
+    "customer-code": (8, 900),
+    "customer-checkout": (20, 300),
 }
 
 
@@ -176,10 +185,19 @@ class Reservation:
 
 
 async def limit_request(request, action, account=None):
-    limit, window = POLICIES[action]
     subjects = [f"ip:{_get_ip(request)}"]
     if account is not None:
         subjects.append(f"account:{str(account).strip().casefold()}")
+    return await _limit_subjects(action, subjects)
+
+
+async def limit_subject(action, subject):
+    """Limit a business object (order, staff member, restaurant) regardless of IP."""
+    return await _limit_subjects(action, [f"subject:{subject}"])
+
+
+async def _limit_subjects(action, subjects):
+    limit, window = POLICIES[action]
     keys = [
         "opsmind:auth:{limits}:" + action + ":" + hmac.new(
             settings.secret_key.encode(), subject.encode(), hashlib.sha256

@@ -23,8 +23,7 @@ from app.models.base import Base
 from app.models.tenant import Tenant, SubscriptionStatus
 from app.models.sales import Sale, SaleItem, PaymentMethod
 from app.ml.features import build_training_frame
-from app.ml.eval import score_model, compute_naive_baseline
-from app.ml.train_forecast import encode_weather
+from app.ml.eval import FEATURE_COLS, compute_naive_baseline, linear_holdout_predictions, score_model
 from app.core.math_utils import forecast_next_values
 
 
@@ -114,15 +113,7 @@ async def run_backtest(
     if df.empty:
         raise ValueError("Feature engineering pipeline returned no data.")
 
-    # Encode weather conditions
-    df = encode_weather(df)
-    
-    # Feature columns for XGBRegressor
-    feature_cols = [
-        "item_id", "lag_1", "lag_7", "lag_14", 
-        "rolling_mean_7", "rolling_mean_14", 
-        "day_of_week", "month", "temp_c", "weather_condition_encoded"
-    ]
+    feature_cols = list(FEATURE_COLS)
     
     # Identify unique items and chronological sorting
     df = df.sort_values(by=["item_id", "date"]).reset_index(drop=True)
@@ -151,21 +142,8 @@ async def run_backtest(
         naive_preds = compute_naive_baseline(test_df)
         naive_mae, naive_rmse = score_model(y_test, naive_preds)
         
-        # 2. Linear Regression (1-day-ahead rolling per item)
-        lr_preds = []
-        lr_true = []
-        
-        for item_id in test_df["item_id"].unique():
-            item_train = train_df[train_df["item_id"] == item_id].sort_values("date")
-            item_test = test_df[test_df["item_id"] == item_id].sort_values("date")
-            
-            history = item_train["revenue"].tolist()
-            for _, row in item_test.iterrows():
-                pred = forecast_next_values(history, periods_ahead=1)[0]
-                lr_preds.append(pred)
-                lr_true.append(row["revenue"])
-                history.append(row["revenue"])
-                
+        # 2. Linear trend (1-day-ahead rolling per item)
+        lr_true, lr_preds = linear_holdout_predictions(train_df, test_df)
         lr_mae, lr_rmse = score_model(lr_true, lr_preds)
         
         # 3. XGBoost Forecaster
@@ -187,6 +165,7 @@ async def run_backtest(
         # Record results
         backtest_records.append({
             "week_idx": num_weeks - i + 1,
+            "actual_mean": round(float(test_df["revenue"].mean()), 2),
             "start_date": start_test_date.strftime("%Y-%m-%d"),
             "end_date": end_test_date.strftime("%Y-%m-%d"),
             "naive_mae": round(naive_mae, 2),

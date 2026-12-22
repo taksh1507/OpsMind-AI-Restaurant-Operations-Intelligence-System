@@ -11,13 +11,12 @@ _module_logger = _module_logging.getLogger(__name__)
 import os
 import joblib
 import pandas as pd
+import json
 import numpy as np
-import math
 from datetime import timedelta
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.ml.features import build_training_frame
-from app.services.weather import get_current_weather
 from app.services.analytics import get_daily_sales_trend
 from app.core.math_utils import forecast_next_values, calculate_confidence_score
 
@@ -45,18 +44,27 @@ def load_forecast_model(tenant_id: int):
         Callable predict function, or None if model doesn't exist
     """
     model_path = get_latest_model_path(tenant_id, "forecast", "forecast_v1.pkl")
-    if os.path.exists(model_path):
-        try:
-            model = joblib.load(model_path)
-            
-            def predict_fn(features_df: pd.DataFrame) -> np.ndarray:
-                return model.predict(features_df)
-                
-            return predict_fn
-        except Exception as e:
-            _module_logger.info(" ".join(str(value) for value in [f"Error loading model for tenant {tenant_id}: {e}"]))
+    meta_path = os.path.splitext(model_path)[0] + ".json"
+    if not (os.path.exists(model_path) and os.path.exists(meta_path)):
+        # Models trained before accuracy tracking have no sidecar: untrusted.
+        return None
+    try:
+        with open(meta_path) as fh:
+            meta = json.load(fh)
+        if not meta.get("usable"):
+            # It did not beat the simple methods on held-out days, so don't serve it.
             return None
-    return None
+        model = joblib.load(model_path)
+        features = meta["features"]
+
+        def predict_fn(features_df: pd.DataFrame) -> np.ndarray:
+            return model.predict(features_df[features])
+
+        predict_fn.meta = meta
+        return predict_fn
+    except Exception as e:
+        _module_logger.info(" ".join(str(value) for value in [f"Error loading model for tenant {tenant_id}: {e}"]))
+        return None
 
 
 def get_cached_predict_fn(tenant_id: int):
@@ -79,42 +87,6 @@ def get_cached_predict_fn(tenant_id: int):
     if predict_fn:
         _model_cache[tenant_id] = (predict_fn, now)
     return predict_fn
-
-
-async def get_forecast_weather(city: str, date_obj) -> tuple[float, int]:
-    """Synthesize a temperature and weather condition for a future date.
-
-    SYNTHETIC PLACEHOLDER — mirrors the deterministic calendar-based logic in
-    features.py so serving-time features align with training. This is NOT a real
-    weather forecast; the values are a pure function of the date and carry no
-    independent signal. Replace alongside features.py when real weather lands.
-    """
-    try:
-        weather_data = await get_current_weather(city)
-        current_temp = weather_data.get("temperature", 22.0)
-        current_condition = weather_data.get("condition", "Clear")
-    except Exception:
-        current_temp = 22.0
-        current_condition = "Clear"
-        
-    # Simulate seasonal and daily factors
-    month_factor = math.sin(2 * math.pi * (date_obj.month - 2) / 12)
-    day_factor = math.cos(2 * math.pi * date_obj.day / 31) * 2.0
-    temp = current_temp + (month_factor * 8.0) + day_factor
-    
-    # Deterministic conditions
-    if (date_obj.day % 7) == 0:
-        cond = "Rain"
-    elif (date_obj.day % 3) == 0:
-        cond = "Clouds"
-    else:
-        cond = current_condition
-        
-    conditions = ["Clear", "Clouds", "Rain", "Unknown"]
-    cond_map = {c: idx for idx, c in enumerate(conditions)}
-    cond_encoded = cond_map.get(cond, cond_map["Unknown"])
-    
-    return round(temp, 1), cond_encoded
 
 
 async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int = 14) -> dict:
@@ -140,6 +112,20 @@ async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int =
     # revenue, replacing the previously hardcoded 85/50 scores.
     conf_level, conf_pct = calculate_confidence_score(revenue_values)
     
+
+    meta = getattr(predict_fn, "meta", None)
+    accuracy = (
+        {
+            "method": "xgboost",
+            "typical_error_percent": meta.get("typical_error_percent"),
+            "naive_error_percent": meta.get("naive_error_percent"),
+            "based_on_days": meta.get("data_days"),
+            "note": "Measured on the last 14 days the model had not seen.",
+        }
+        if meta
+        else None
+    )
+
     if predict_fn:
         try:
             # 1. Fetch feature training frame to extract recent values
@@ -163,8 +149,6 @@ async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int =
                 day_preds = {1: 0.0, 2: 0.0, 3: 0.0}
                 for d in [1, 2, 3]:
                     future_date = max_date + timedelta(days=d)
-                    temp, cond_encoded = await get_forecast_weather("Mumbai", future_date)
-                    
                     for item_id, history in item_histories.items():
                         features = pd.DataFrame([{
                             "item_id": item_id,
@@ -175,8 +159,6 @@ async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int =
                             "rolling_mean_14": sum(history[-14:]) / 14.0,
                             "day_of_week": future_date.weekday(),
                             "month": future_date.month,
-                            "temp_c": temp,
-                            "weather_condition_encoded": cond_encoded
                         }])
                         
                         pred = predict_fn(features)[0]
@@ -200,16 +182,17 @@ async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int =
                         "next_day_3_revenue": round(day_preds[3], 2),
                         "confidence_score": round(conf_pct),
                         "confidence_reasoning": (
-                            f"{conf_level} confidence ({conf_pct:.0f}%) from the "
-                            f"consistency of the last {len(revenue_values)} days of "
-                            f"revenue; XGBoost projects item-level demand from that history."
+                            f"{conf_level} ({conf_pct:.0f}%) measures how steady the last "
+                            f"{len(revenue_values)} days of revenue were. It is not a measure "
+                            f"of forecast accuracy; see the accuracy field."
                         ),
                         "growth_rate_percent": round(growth_rate, 2),
                         "growth_direction": "Growing" if growth_rate > 2.0 else "Declining" if growth_rate < -2.0 else "Stable",
                         "pattern_detected": "XGBoost item-level time-series patterns",
                         "risk_factors": [],
                         "business_impact": "Optimizing inventory and staffing based on XGBoost item demand forecasting.",
-                        "mathematical_reasoning": "XGBoost regression using lag and rolling averages across menu items."
+                        "mathematical_reasoning": "XGBoost regression using lag and rolling averages across menu items.",
+                        "accuracy": accuracy,
                     },
                     "model_used": "ml_xgb"
                 }
@@ -233,16 +216,17 @@ async def generate_forecast_report(tenant_id: int, db: AsyncSession, days: int =
             "next_day_3_revenue": round(lr_predictions[2], 2),
             "confidence_score": round(conf_pct),
             "confidence_reasoning": (
-                f"{conf_level} confidence ({conf_pct:.0f}%) from the consistency of "
-                f"the last {len(revenue_values)} days of revenue; linear regression "
-                f"projection of recent totals."
+                f"{conf_level} ({conf_pct:.0f}%) measures how steady the last "
+                f"{len(revenue_values)} days of revenue were. It is not a measure of "
+                f"forecast accuracy. This is a simple trend line, not a trained model."
             ),
             "growth_rate_percent": round(growth_rate, 2),
             "growth_direction": "Growing" if growth_rate > 2.0 else "Declining" if growth_rate < -2.0 else "Stable",
             "pattern_detected": "Recent daily baseline totals",
             "risk_factors": [],
             "business_impact": "Plan operations according to the mathematically projected trend.",
-            "mathematical_reasoning": "Simple linear regression forecast on overall daily revenues."
+            "mathematical_reasoning": "Simple linear regression forecast on overall daily revenues.",
+            "accuracy": None,
         },
         "model_used": "lr_fallback"
     }

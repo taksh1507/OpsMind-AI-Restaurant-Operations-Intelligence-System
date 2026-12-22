@@ -8,14 +8,14 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from decimal import Decimal, InvalidOperation
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy import select, func, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_manager, get_current_user
 from app.database import get_db
-from app.models import Customer, MenuItem, PaymentMethod, Sale, SaleItem, User
+from app.models import Category, Customer, MenuItem, PaymentMethod, Sale, SaleItem, User
 from app.models.imported_order import ImportedOrder
 
 router = APIRouter(prefix="/data", tags=["Data Import"])
@@ -58,11 +58,60 @@ def money(value, allow_zero=False):
     return amount.quantize(Decimal("0.01"))
 
 
+async def _create_missing_menu_items(db, tenant_id, rows, menu_map):
+    """Create menu items for unknown names using the CSV's own unit price.
+
+    Cost is not in a sales export, so it is estimated at 40% of price; owners
+    should correct it on the Menu page. New items go in an "Imported" category.
+    """
+    found = {}
+    for row in rows:
+        name = row["item_name"].strip()
+        key = name.lower()
+        if key in menu_map or key in found or not name or len(name) > 100:
+            continue
+        try:
+            price = money(row["unit_price"])
+        except (ValueError, InvalidOperation, OverflowError):
+            continue
+        found[key] = (name, price)
+    if not found:
+        return []
+    category = (
+        await db.execute(
+            select(Category).where(
+                Category.tenant_id == tenant_id, Category.name == "Imported"
+            )
+        )
+    ).scalars().first()
+    if category is None:
+        category = Category(
+            tenant_id=tenant_id,
+            name="Imported",
+            description="Created automatically by a sales import",
+        )
+        db.add(category)
+        await db.flush()
+    for key, (name, price) in found.items():
+        item = MenuItem(
+            tenant_id=tenant_id,
+            category_id=category.id,
+            name=name,
+            price=price,
+            cost_price=(price * Decimal("0.40")).quantize(Decimal("0.01")),
+        )
+        db.add(item)
+        await db.flush()
+        menu_map[key] = item.id
+    return [name for name, _ in found.values()]
+
+
 @router.post(
     "/upload-sales", status_code=201, dependencies=[Depends(get_current_manager)]
 )
 async def upload_sales(
     file: UploadFile = File(...),
+    create_missing_items: bool = Form(False),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
@@ -119,6 +168,7 @@ async def upload_sales(
             await connection.exec_driver_sql("BEGIN IMMEDIATE")
 
     names = {row["item_name"].lower() for row in rows}
+    created_items: list = []
     menus = (
         (
             await db.execute(
@@ -132,6 +182,10 @@ async def upload_sales(
         .all()
     )
     menu_map = {item.name.strip().lower(): item.id for item in menus}
+    if create_missing_items:
+        created_items = await _create_missing_menu_items(
+            db, current_user.tenant_id, rows, menu_map
+        )
     ids = set()
     for row in rows:
         try:
@@ -311,6 +365,7 @@ async def upload_sales(
         "rows_inserted": inserted,
         "items_matched": matched,
         "orders_skipped": skipped,
+        "menu_items_created": created_items,
         "validation_errors": errors,
         "message": f"{inserted} sales imported. Retrain your forecast model to incorporate new data.",
     }

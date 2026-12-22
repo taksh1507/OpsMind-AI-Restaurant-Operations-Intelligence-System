@@ -48,6 +48,16 @@ x-app-environment: &app-environment
   WS_AUTH_TIMEOUT_SECONDS: ${WS_AUTH_TIMEOUT_SECONDS:-5}
   WS_IDLE_TIMEOUT_SECONDS: ${WS_IDLE_TIMEOUT_SECONDS:-60}
   WS_SEND_TIMEOUT_SECONDS: ${WS_SEND_TIMEOUT_SECONDS:-3}
+  # Customer app. PAYMENT_PROVIDER=none disables online payment until Razorpay is configured.
+  PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+  PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-none}
+  PAYMENT_CURRENCY: ${PAYMENT_CURRENCY:-INR}
+  RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+  RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+  RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
+  OTP_ENCRYPTION_KEY: ${OTP_ENCRYPTION_KEY:-}
+  PUSH_ENABLED: ${PUSH_ENABLED:-false}
+  MEDIA_DIR: /app/uploads
 
 services:
   db:
@@ -103,6 +113,7 @@ services:
     volumes:
       - models_data:/app/models
       - reports_data:/app/reports
+      - uploads_data:/app/uploads
     networks: [opsmind-network]
     depends_on:
       db:
@@ -171,6 +182,7 @@ volumes:
   redis_data:
   models_data:
   reports_data:
+  uploads_data:
 
 networks:
   opsmind-network:

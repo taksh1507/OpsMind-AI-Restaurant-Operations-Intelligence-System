@@ -10,6 +10,7 @@ import { useUserRole } from '@/hooks/useUserRole'
 interface ImportResult {
   rows_inserted: number
   items_matched: number
+  menu_items_created?: string[]
   orders_skipped: number
   validation_errors: { row: number; errors: string[] }[]
 }
@@ -18,6 +19,7 @@ export default function ImportSalesPage() {
   const { canManage, loading } = useUserRole()
   const [file, setFile] = useState<File | null>(null)
   const [busy, setBusy] = useState(false)
+  const [createItems, setCreateItems] = useState(true)
   const [error, setError] = useState('')
   const [result, setResult] = useState<ImportResult | null>(null)
 
@@ -30,6 +32,7 @@ export default function ImportSalesPage() {
     setError('')
     const body = new FormData()
     body.append('file', file)
+    body.append('create_missing_items', String(createItems))
     try {
       const response = await apiClient.post<ImportResult>('/data/upload-sales', body, {
         headers: { 'Content-Type': undefined }, timeout: 60000,
@@ -56,6 +59,7 @@ export default function ImportSalesPage() {
         <input className="sr-only" type="file" accept=".csv,text/csv" disabled={busy}
           onChange={event => { setFile(event.target.files?.[0] ?? null); setError(''); setResult(null) }} />
       </label>
+      <label className="flex items-start gap-3 text-sm"><input type="checkbox" className="mt-1 size-4 accent-[#191B19]" checked={createItems} disabled={busy} onChange={event => setCreateItems(event.target.checked)} /><span><span className="font-bold">Add menu items that don&apos;t exist yet</span><br /><span className="text-muted">New items use the CSV price and an estimated cost of 40% (edit it on the Menu page). Turn off to reject unknown items instead.</span></span></label>
       <div className="flex flex-wrap items-center gap-3">
         <button disabled={busy || !file} className="rounded-full bg-accent px-6 py-2.5 font-bold text-charcoal disabled:opacity-50">{busy ? 'Importing…' : 'Import sales'}</button>
         <a className="text-sm font-bold text-accent-ink underline" href="/sales-import-template.csv" download>Download CSV template</a>
@@ -64,6 +68,7 @@ export default function ImportSalesPage() {
     </form>
     {result && <section aria-live="polite" className="card space-y-3 p-5 sm:p-6">
       <h2 className="text-xl font-extrabold">Import results</h2>
+      {!!result.menu_items_created?.length && <p className="rounded-xl bg-surface-2 p-3 text-sm"><b>{result.menu_items_created.length} menu items added:</b> {result.menu_items_created.join(', ')}. Review their cost prices on the Menu page.</p>}
       <div className="grid gap-3 sm:grid-cols-3">
         {[['Orders imported', result.rows_inserted], ['Lines matched', result.items_matched], ['Orders skipped', result.orders_skipped]].map(([k, v]) => <div key={k} className="rounded-2xl bg-surface-2 p-3"><p className="text-xs text-muted">{k}</p><p className="font-data text-2xl font-extrabold">{v}</p></div>)}
       </div>

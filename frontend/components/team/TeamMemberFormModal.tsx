@@ -142,7 +142,8 @@ export function TeamMemberFormModal({ open, onClose, onCreated }: Props) {
               value={role}
               onChange={(e) => setRole(e.target.value as AssignableRole)}
             >
-              <option value="staff">Staff — view the menu only</option>
+              <option value="staff">Staff — take orders, hand over, view menu</option>
+              <option value="chef">Chef — kitchen board only</option>
               <option value="manager">Manager — sales, insights & menu editing</option>
             </select>
           </div>

@@ -818,6 +818,7 @@ async def get_revenue_forecast(
             },
             "business_impact": forecast.get("business_impact", ""),
             "mathematical_reasoning": forecast.get("mathematical_reasoning", ""),
+            "accuracy": forecast.get("accuracy"),
             "message": "Revenue forecast grounded in mathematical trend analysis and AI insights",
             "recommendation": "Use this forecast to plan staffing, inventory, and marketing campaigns. Higher confidence scores indicate more reliable predictions.",
         }
@@ -1852,12 +1853,53 @@ async def get_model_performance(
         std_mae = float(np.std(xgb_maes))
         stability_ratio = std_mae / mean_mae if mean_mae > 0 else 0.0
 
+        # Plain-language accuracy summary, computed only from this tenant's backtest.
+        from app.models.sales import Sale
+
+        lr_mae = float(df["lr_mae"].mean()) if "lr_mae" in df else None
+        actual_mean = (
+            float(df["actual_mean"].mean()) if "actual_mean" in df else None
+        )
+        data_days = (
+            await db.execute(
+                select(func.count(func.distinct(utc_date(Sale.timestamp)))).where(
+                    Sale.tenant_id == tenant_id
+                )
+            )
+        ).scalar() or 0
+        scores = {"xgboost": xgboost_mae, "naive": naive_mae}
+        if lr_mae is not None:
+            scores["linear"] = lr_mae
+        best = min(scores, key=scores.get)
+        summary = {
+            "data_days": int(data_days),
+            "best_method": best,
+            "typical_error_percent": (
+                round(xgboost_mae / actual_mean * 100, 1) if actual_mean else None
+            ),
+            "naive_error_percent": (
+                round(naive_mae / actual_mean * 100, 1) if actual_mean else None
+            ),
+            "beats_naive_percent": (
+                round((naive_mae - xgboost_mae) / naive_mae * 100, 1) if naive_mae else None
+            ),
+            "linear_mae": round(lr_mae, 2) if lr_mae is not None else None,
+            "weeks_tested": int(len(df)),
+            "warning": (
+                f"Only {int(data_days)} days of sales: accuracy figures are unreliable. "
+                "Aim for 60+ days (ideally a full year)."
+                if data_days < 60
+                else None
+            ),
+        }
+
         return {
             "status": "success",
             "naive_mae": round(naive_mae, 2),
             "xgboost_mae": round(xgboost_mae, 2),
             "xgboost_rmse": round(xgboost_rmse, 2),
             "stability_ratio": round(stability_ratio, 4),
+            "summary": summary,
             "weeks": weeks,
         }
     except pd.errors.EmptyDataError:

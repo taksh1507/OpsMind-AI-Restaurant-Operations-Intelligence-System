@@ -58,6 +58,33 @@ def compute_naive_baseline(df: pd.DataFrame) -> list[float]:
     return df["lag_7"].tolist()
 
 
+FEATURE_COLS = [
+    "item_id", "lag_1", "lag_7", "lag_14",
+    "rolling_mean_7", "rolling_mean_14",
+    "day_of_week", "month",
+]
+
+
+def linear_holdout_predictions(train_df: pd.DataFrame, test_df: pd.DataFrame):
+    """One-day-ahead linear-trend predictions per item over a holdout.
+
+    Returns (y_true, y_pred) lists in the order they were generated. This is the
+    same simple trend method the app falls back to when no ML model is trusted.
+    """
+    y_true: list[float] = []
+    y_pred: list[float] = []
+    for item_id in test_df["item_id"].unique():
+        history = (
+            train_df[train_df["item_id"] == item_id].sort_values("date")["revenue"].tolist()
+        )
+        item_test = test_df[test_df["item_id"] == item_id].sort_values("date")
+        for _, row in item_test.iterrows():
+            y_pred.append(forecast_next_values(history, periods_ahead=1)[0])
+            y_true.append(float(row["revenue"]))
+            history.append(float(row["revenue"]))
+    return y_true, y_pred
+
+
 async def evaluate_baselines(csv_path: str):
     """Seed DB, build features, split data, run baselines and evaluate performance.
     

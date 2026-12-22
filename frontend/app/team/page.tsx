@@ -166,6 +166,7 @@ export default function TeamPage() {
                             >
                               <option value="staff">Staff</option>
                               <option value="manager">Manager</option>
+                              <option value="chef">Chef</option>
                             </select>
                           ) : (
                             <span className="capitalize text-cream-dim">{m.role}</span>

@@ -11,9 +11,10 @@ _module_logger = _module_logging.getLogger(__name__)
 import os
 import asyncio
 import argparse
+import json
 import joblib
 import pandas as pd
-from datetime import datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 from sqlalchemy.ext.asyncio import create_async_engine, AsyncSession, async_sessionmaker
 from sqlalchemy.pool import StaticPool
@@ -23,25 +24,12 @@ from app.models.base import Base
 from app.models.tenant import Tenant, SubscriptionStatus
 from app.models.sales import Sale, SaleItem, PaymentMethod
 from app.ml.features import build_training_frame
-from app.ml.eval import score_model, compute_naive_baseline
-
-
-def encode_weather(df: pd.DataFrame) -> pd.DataFrame:
-    """Encode categorical weather conditions to integer categories.
-    
-    Args:
-        df: Input DataFrame containing 'weather_condition' column
-        
-    Returns:
-        DataFrame with an additional 'weather_condition_encoded' column
-    """
-    df_copy = df.copy()
-    conditions = ["Clear", "Clouds", "Rain", "Unknown"]
-    cond_map = {cond: idx for idx, cond in enumerate(conditions)}
-    df_copy["weather_condition_encoded"] = df_copy["weather_condition"].map(
-        lambda x: cond_map.get(x, cond_map["Unknown"])
-    )
-    return df_copy
+from app.ml.eval import (
+    FEATURE_COLS,
+    compute_naive_baseline,
+    linear_holdout_predictions,
+    score_model,
+)
 
 
 async def train_model(
@@ -148,15 +136,8 @@ def _fit_and_save_model(
     Split out of train_model so the blocking XGBoost fit runs off the event
     loop via asyncio.to_thread. Operates purely on the prepared feature frame.
     """
-    # Apply encoding
-    df = encode_weather(df)
-
     # Define features and target
-    feature_cols = [
-        "item_id", "lag_1", "lag_7", "lag_14",
-        "rolling_mean_7", "rolling_mean_14",
-        "day_of_week", "month", "temp_c", "weather_condition_encoded"
-    ]
+    feature_cols = list(FEATURE_COLS)
 
     # Holdout Split: last 14 days per item. Items with 14 or fewer rows have no
     # room for a holdout, so they go entirely into training; without this guard
@@ -202,9 +183,11 @@ def _fit_and_save_model(
 
     model.fit(X_train, y_train)
 
-    # Predict and evaluate only when a holdout is available. The naive baseline
-    # (same-day-last-week / lag_7) is scored on the same holdout so the
-    # comparison reflects this dataset instead of stale hardcoded numbers.
+    # Score three methods on the same holdout (the last 14 days of each item):
+    #   naive  = same day last week, linear = per-item trend, xgb = this model.
+    # The model is only trusted for forecasts if it beats BOTH simple methods.
+    lr_mae = lr_rmse = float("nan")
+    mean_actual = float("nan")
     if not test_df.empty:
         X_test = test_df[feature_cols]
         y_test = test_df["revenue"]
@@ -213,10 +196,21 @@ def _fit_and_save_model(
         naive_mae, naive_rmse = score_model(
             y_test.tolist(), compute_naive_baseline(test_df)
         )
+        lr_true, lr_pred = linear_holdout_predictions(train_df, test_df)
+        lr_mae, lr_rmse = score_model(lr_true, lr_pred)
+        mean_actual = float(y_test.mean())
     else:
         _module_logger.info(" ".join(str(value) for value in ["Warning: no holdout samples available; skipping evaluation."]))
         mae, rmse = float("nan"), float("nan")
         naive_mae, naive_rmse = float("nan"), float("nan")
+
+    scored = {"xgb": mae, "naive": naive_mae, "linear": lr_mae}
+    valid = {k: v for k, v in scored.items() if v == v}
+    best_method = min(valid, key=valid.get) if valid else "none"
+    usable = best_method == "xgb"
+    wape = (mae / mean_actual) if mean_actual == mean_actual and mean_actual > 0 else float("nan")
+    naive_wape = (naive_mae / mean_actual) if mean_actual == mean_actual and mean_actual > 0 else float("nan")
+    data_days = int(df["date"].nunique())
 
     _module_logger.info(" ".join(str(value) for value in ["\n" + "=" * 55]))
     _module_logger.info(" ".join(str(value) for value in ["              XGBOOST FORECASTER PERFORMANCE"]))
@@ -246,6 +240,26 @@ def _fit_and_save_model(
     # Update manifest
     update_manifest(tenant_id, "forecast", filename, reason=reason)
 
+    # Sidecar: which inputs the model expects and how well it did. Serving only
+    # trusts a model whose sidecar says it beat the simple methods.
+    def _num(x):
+        return None if x != x else float(x)
+
+    sidecar = {
+        "features": feature_cols,
+        "usable": bool(usable),
+        "best_method": best_method,
+        "mae": _num(mae), "rmse": _num(rmse),
+        "naive_mae": _num(naive_mae), "linear_mae": _num(lr_mae),
+        "typical_error_percent": None if wape != wape else round(wape * 100, 1),
+        "naive_error_percent": None if naive_wape != naive_wape else round(naive_wape * 100, 1),
+        "holdout_days": 14,
+        "data_days": data_days,
+        "trained_at": datetime.now(timezone.utc).isoformat(),
+    }
+    with open(os.path.join(model_dir, f"forecast_v{version}.json"), "w") as fh:
+        json.dump(sidecar, fh, indent=2)
+
     _module_logger.info(" ".join(str(value) for value in ["-" * 55]))
     _module_logger.info(" ".join(str(value) for value in [f"Successfully saved trained model to: {model_path}"]))
     _module_logger.info(" ".join(str(value) for value in ["=" * 55 + "\n"]))
@@ -257,6 +271,11 @@ def _fit_and_save_model(
         "rmse": float(rmse),
         "naive_mae": float(naive_mae),
         "naive_rmse": float(naive_rmse),
+        "linear_mae": float(lr_mae),
+        "best_method": best_method,
+        "usable": bool(usable),
+        "typical_error_percent": sidecar["typical_error_percent"],
+        "data_days": data_days,
         "model_path": model_path
     }
 

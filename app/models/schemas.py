@@ -120,7 +120,7 @@ from typing import Literal  # noqa: E402  (kept local to the team schemas)
 
 # Roles an owner may assign to a teammate. An owner cannot mint another OWNER
 # through team management — ownership stays with the account that registered.
-AssignableRole = Literal["manager", "staff"]
+AssignableRole = Literal["manager", "staff", "chef"]
 
 
 class TeamMemberResponse(BaseModel):
@@ -415,6 +415,10 @@ class SaleCreateRequest(BaseModel):
         le=1,
         description="Optional tax rate as a fraction from 0 to 1 (0.05 means 5%)"
     )
+    # Order lifecycle (omit order_type for a plain completed sale, as before).
+    order_type: Optional[Literal["dine_in", "takeaway"]] = None
+    table_number: Optional[str] = Field(default=None, max_length=20)
+    customer_name: Optional[str] = Field(default=None, max_length=80)
 
 
 class SaleItemResponse(BaseModel):
@@ -446,6 +450,12 @@ class SaleResponse(BaseModel):
     tax_amount: Decimal
     payment_method: str
     timestamp: datetime
+    order_type: str = "dine_in"
+    order_status: str = "completed"
+    table_number: Optional[str] = None
+    customer_name: Optional[str] = None
+    token: Optional[str] = None
+    invoice_number: Optional[str] = None
     sale_items: list[SaleItemResponse] = []
     created_at: datetime
     updated_at: datetime
@@ -462,3 +472,11 @@ class SaleResponse(BaseModel):
     def item_count(self) -> int:
         """Count total items in this sale."""
         return sum(item.quantity for item in self.sale_items) if self.sale_items else 0
+
+
+class OrderCreatedResponse(SaleResponse):
+    """Returned once, to the person taking the order, for the token slip."""
+
+    tracking_code: Optional[str] = None
+    tracking_path: Optional[str] = None
+    pickup_otp: Optional[str] = None

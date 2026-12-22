@@ -18,6 +18,8 @@ redis==8.1.0
 PyJWT==2.15.1
 argon2-cffi==25.1.0
 bcrypt==5.0.0  # Verify existing bcrypt hashes; new passwords use Argon2id
+cryptography==51.0.1  # Encrypts customer pickup codes at rest
+tzdata  # Restaurant timezones on systems without an OS zone database
 email-validator==2.3.0
 
 # Configuration

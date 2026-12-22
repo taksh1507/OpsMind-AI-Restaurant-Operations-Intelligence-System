@@ -15,13 +15,15 @@ from datetime import datetime, timezone
 from app.database import get_db
 from app.api.deps import get_current_user
 from app.api.ws_manager import connection_manager
-from app.models import User, Sale, SaleItem, MenuItem, PaymentMethod, Customer
-from app.models.schemas import SaleCreateRequest, SaleResponse
+from app.models import User, Sale, SaleItem, MenuItem, PaymentMethod, Customer, OrderEvent
+from app.models.user import UserRole
+from app.services import order_service
+from app.models.schemas import OrderCreatedResponse, SaleCreateRequest, SaleResponse
 
 router = APIRouter(prefix="/sales", tags=["sales"])
 
 
-@router.post("", response_model=SaleResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=OrderCreatedResponse, status_code=status.HTTP_201_CREATED)
 async def create_sale(
     request: SaleCreateRequest,
     current_user: User = Depends(get_current_user),
@@ -51,6 +53,12 @@ async def create_sale(
         HTTPException 404: If any menu item not found
         HTTPException 500: If database error occurs
     """
+
+    if current_user.role == UserRole.CHEF:
+        raise HTTPException(status.HTTP_403_FORBIDDEN, "Kitchen accounts cannot take orders")
+    table_number = (request.table_number or "").strip() or None
+    if request.order_type == "dine_in" and not table_number:
+        raise HTTPException(422, "A table number is required for dine-in orders")
 
     try:
         # Validate payment method
@@ -132,8 +140,15 @@ async def create_sale(
             timestamp=datetime.now(timezone.utc),
         )
 
+        if request.order_type:
+            await order_service.start_order(
+                db, new_sale, request.order_type, table_number, request.customer_name
+            )
+
         db.add(new_sale)
         await db.flush()  # Flush to get the sale.id before creating items
+        if request.order_type:
+            db.add(OrderEvent(tenant_id=current_user.tenant_id, sale_id=new_sale.id, status="new", changed_by=current_user.id))
 
         # Create all SaleItems with historical pricing
         for item_data in sale_items_data:

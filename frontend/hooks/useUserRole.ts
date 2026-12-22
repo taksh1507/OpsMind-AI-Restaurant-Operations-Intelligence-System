@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 
-export type UserRole = 'owner' | 'manager' | 'staff'
+export type UserRole = 'owner' | 'manager' | 'staff' | 'chef'
 
 /**
  * Reads the current user's role from the JWT access token (`role` claim),

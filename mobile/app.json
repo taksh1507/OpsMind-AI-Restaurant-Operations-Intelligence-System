@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "OpsMind AI",
+    "slug": "opsmind-customer",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/logo.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "ai.opsmind.customer"
+    },
+    "android": {
+      "package": "ai.opsmind.customer",
+      "adaptiveIcon": {
+        "backgroundColor": "#191B19",
+        "foregroundImage": "./assets/logo.png"
+      }
+    },
+    "web": {
+      "favicon": "./assets/logo.png",
+      "output": "single"
+    },
+    "plugins": [
+      "expo-font",
+      "expo-notifications",
+      "expo-router",
+      "expo-secure-store",
+      "expo-web-browser"
+    ],
+    "scheme": "opsmind"
+  }
+}

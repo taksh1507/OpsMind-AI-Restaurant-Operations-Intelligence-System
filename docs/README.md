@@ -15,6 +15,8 @@ matches you:
 
 ## For the person running/hosting OpsMind (technical)
 - **[Deployment](deployment.md)** — running OpsMind with Docker.
+- **[Customer app and restaurant platform](restaurant-platform.md)** — bookings,
+  payments, pickup codes, API, setup, verification and limitations.
 - **[Security Model](security.md)** — how accounts, data, and AI access are
   protected, and what each restaurant's data is isolated from.
 - **[Architecture Overview](../ARCHITECTURE.md)** — how the system is built

@@ -2,12 +2,12 @@
 // app/models/schemas.py (TeamMemberResponse / CreateTeamMember* / etc.).
 
 // Roles an owner can assign to a teammate. OWNER is deliberately not assignable.
-export type AssignableRole = 'manager' | 'staff'
+export type AssignableRole = 'manager' | 'staff' | 'chef'
 
 export interface TeamMember {
   id: number
   email: string
-  role: 'owner' | 'manager' | 'staff'
+  role: 'owner' | 'manager' | 'staff' | 'chef'
   is_active: boolean
   must_change_password: boolean
   created_at: string

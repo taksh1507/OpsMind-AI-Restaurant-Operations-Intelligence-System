@@ -1,5 +1,6 @@
 'use client'
 
+import { mutate as globalMutate } from 'swr'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
@@ -36,6 +37,7 @@ export default function LoginPage() {
 
       // Store the access token; the refresh token is set by the server as an
       // httpOnly cookie and is intentionally not accessible to JavaScript.
+      await globalMutate(() => true, undefined, { revalidate: false }) // never show a previous user's cached data
       localStorage.setItem('access_token', access_token)
       localStorage.setItem('token_type', token_type || 'bearer')
 

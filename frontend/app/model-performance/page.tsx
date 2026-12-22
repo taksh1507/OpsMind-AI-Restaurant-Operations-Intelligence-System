@@ -187,6 +187,37 @@ export default function ModelPerformancePage() {
         </div>
       </div>
 
+      {/* Plain-language accuracy (measured on this restaurant's own past weeks) */}
+      {data.summary && (
+        <div className="card-dark on-dark p-6 space-y-3">
+          <h2 className="text-lg font-extrabold">How accurate is the forecast?</h2>
+          {data.summary.typical_error_percent != null ? (
+            <p className="text-base leading-relaxed">
+              On your own sales, the model is typically off by about{' '}
+              <b>{data.summary.typical_error_percent}%</b> per item per day
+              {data.summary.naive_error_percent != null && (
+                <> (guessing &quot;same as last week&quot; is off by {data.summary.naive_error_percent}%)</>
+              )}
+              .{' '}
+              {data.summary.best_method === 'xgboost'
+                ? 'It beats both simple methods, so it is used for your forecasts.'
+                : data.summary.best_method === 'linear'
+                  ? 'A simple trend line did better on your data, so the app uses the trend line instead of the ML model.'
+                  : 'Repeating last week did better on your data, so the ML model is not used for your forecasts.'}
+            </p>
+          ) : (
+            <p className="text-base">Not enough history to measure accuracy yet.</p>
+          )}
+          <p className="text-sm text-white/70">
+            Measured by hiding each past week from the model and checking its guess against what actually sold
+            ({data.summary.weeks_tested} weeks tested, {data.summary.data_days} days of sales on record).
+          </p>
+          {data.summary.warning && (
+            <p role="alert" className="rounded-xl bg-warning/20 p-3 text-sm font-semibold">{data.summary.warning}</p>
+          )}
+        </div>
+      )}
+
       {/* Summary Metrics Cards Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* MAE Lift Card */}

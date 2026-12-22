@@ -1,32 +1,30 @@
 """Feature Engineering Pipeline for Forecaster.
 
-Implements build_training_frame to prepare historical sales and weather
+Implements build_training_frame to prepare historical sales
 data for machine learning models.
 """
 
-import math
 import pandas as pd
 from app.core.sql_dates import utc_date
 from sqlalchemy import select, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.sales import Sale, SaleItem
-from app.services.weather import get_current_weather
 
 
 async def build_training_frame(
     tenant_id: int,
     session: AsyncSession,
-    city: str = "Mumbai"
 ) -> pd.DataFrame:
     """Build a training dataset for the revenue forecasting model.
     
     Aggregates sale records to daily granularity per item, fills date gaps,
-    computes lag and rolling average features, and joins environmental weather data.
+    computes lag and rolling average features and calendar features.
+    (Weather is deliberately not used: only synthetic placeholders existed, which
+    carried no real signal.)
     
     Args:
         tenant_id: Target tenant (restaurant) ID
         session: Database session
-        city: City name for weather lookup (default: "Mumbai")
         
     Returns:
         pandas.DataFrame with columns:
@@ -37,8 +35,6 @@ async def build_training_frame(
         - rolling_mean_7, rolling_mean_14 (float)
         - day_of_week (int)
         - month (int)
-        - temp_c (float) — SYNTHETIC placeholder (see note in body), not real weather
-        - weather_condition (str) — SYNTHETIC placeholder, not real weather
     """
     # 1. Fetch aggregated daily sales per item
     stmt = (
@@ -58,7 +54,6 @@ async def build_training_frame(
     required_cols = [
         "date", "item_id", "revenue", "lag_1", "lag_7", "lag_14",
         "rolling_mean_7", "rolling_mean_14", "day_of_week", "month",
-        "temp_c", "weather_condition"
     ]
     
     if not rows:
@@ -100,43 +95,7 @@ async def build_training_frame(
     df["day_of_week"] = df["date"].dt.weekday
     df["month"] = df["date"].dt.month
     
-    # 5. Weather features (SYNTHETIC PLACEHOLDER — not real historical weather).
-    # We only have the city's *current* conditions (OpenWeatherMap's free tier
-    # has no historical endpoint), so per-date temp/condition are synthesized
-    # deterministically from the calendar. Because they are a pure function of
-    # the date, they carry no independent signal beyond day_of_week/month and
-    # must not be read as a genuine weather driver. To make these meaningful,
-    # replace with a real historical weather source + persisted per-date records.
-    weather_data = await get_current_weather(city)
-    current_temp = weather_data.get("temperature", 22.0)
-    current_condition = weather_data.get("condition", "Clear")
-
-    def simulate_weather(row):
-        """Deterministically synthesize temp/condition from the calendar date.
-
-        Placeholder only (see the note above) — this is NOT observed weather.
-        """
-        d = row["date"]
-        # Seasonal temperature cycle (peaks in summer)
-        month_factor = math.sin(2 * math.pi * (d.month - 2) / 12)
-        # Daily temperature fluctuations
-        day_factor = math.cos(2 * math.pi * d.day / 31) * 2.0
-        
-        temp = current_temp + (month_factor * 8.0) + day_factor
-        
-        # Deterministic weather condition cycle based on day
-        if (d.day % 7) == 0:
-            cond = "Rain"
-        elif (d.day % 3) == 0:
-            cond = "Clouds"
-        else:
-            cond = current_condition
-            
-        return pd.Series([round(temp, 1), cond])
-        
-    df[["temp_c", "weather_condition"]] = df.apply(simulate_weather, axis=1)
-    
-    # 6. Drop NaNs (rows without at least 14 days of history)
+    # 5. Drop NaNs (rows without at least 14 days of history)
     df = df.dropna(subset=["lag_1", "lag_7", "lag_14", "rolling_mean_7", "rolling_mean_14"])
     
     # Final formatting

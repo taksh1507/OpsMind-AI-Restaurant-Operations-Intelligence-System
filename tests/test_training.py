@@ -216,7 +216,11 @@ async def test_training_and_versioning_endpoints():
             async with async_session() as test_session:
                 report = await generate_forecast_report(test_tenant_id, test_session)
                 assert report["status"] == "success"
-                assert report["model_used"] == "ml_xgb"  # Successfully loaded XGB model
+                # The model is served only if it beat the simple methods on held-out days.
+                import json as _json
+                meta = _json.load(open(os.path.join(model_dir, "forecast_v2.json")))
+                assert report["model_used"] == ("ml_xgb" if meta["usable"] else "lr_fallback")
+                assert "accuracy" in report["forecast"]
                 
                 # Check get_customer_persona uses K-Means cluster path
                 persona_report = await get_customer_persona(

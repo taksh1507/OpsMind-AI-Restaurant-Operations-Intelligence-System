@@ -23,7 +23,7 @@ from app.services.auth_service import revoke_all_sessions
 _TEMP_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
 
 # Roles an owner may assign via team management. OWNER is intentionally excluded.
-_ASSIGNABLE = {"manager", "staff"}
+_ASSIGNABLE = {"manager", "staff", "chef"}
 
 
 def generate_temp_password(length: int = 12) -> str:
@@ -74,7 +74,7 @@ async def create_team_member(
     Raises ValueError if the email is taken or the role is not assignable.
     """
     if role not in _ASSIGNABLE:
-        raise ValueError("Role must be 'manager' or 'staff'")
+        raise ValueError("Role must be 'manager', 'staff' or 'chef'")
 
     # email is globally unique in the schema, so check across all tenants.
     existing = await session.execute(select(User).where(User.email == email))
@@ -143,7 +143,7 @@ async def update_team_member(
     changed = False
     if role is not None:
         if role not in _ASSIGNABLE:
-            raise ValueError("Role must be 'manager' or 'staff'")
+            raise ValueError("Role must be 'manager', 'staff' or 'chef'")
         changed = member.role != UserRole(role)
         member.role = UserRole(role)
     if is_active is not None:

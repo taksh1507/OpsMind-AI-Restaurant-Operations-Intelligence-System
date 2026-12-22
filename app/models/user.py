@@ -19,10 +19,12 @@ class UserRole(str, Enum):
     - OWNER: Full access to all restaurant data and operations
     - MANAGER: Access to inventory, staff, and operational analytics
     - STAFF: Access to order taking, table management, basic operations
+    - CHEF: Kitchen board only (prepare orders, mark ready, hand over)
     """
     OWNER = "owner"          # Full access
     MANAGER = "manager"      # Inventory, staff, operational data
     STAFF = "staff"          # Orders, tables, customer service
+    CHEF = "chef"            # Kitchen: receives orders and marks them ready
 
 
 class User(BaseModel):

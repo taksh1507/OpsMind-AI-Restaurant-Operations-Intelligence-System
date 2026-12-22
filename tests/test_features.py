@@ -44,7 +44,6 @@ def test_build_training_frame_empty():
             expected_cols = [
                 "date", "item_id", "revenue", "lag_1", "lag_7", "lag_14",
                 "rolling_mean_7", "rolling_mean_14", "day_of_week", "month",
-                "temp_c", "weather_condition"
             ]
             assert list(df.columns) == expected_cols
             
@@ -127,7 +126,6 @@ def test_build_training_frame_success():
             expected_cols = [
                 "date", "item_id", "revenue", "lag_1", "lag_7", "lag_14",
                 "rolling_mean_7", "rolling_mean_14", "day_of_week", "month",
-                "temp_c", "weather_condition"
             ]
             assert list(df.columns) == expected_cols
             
@@ -150,10 +148,9 @@ def test_build_training_frame_success():
             assert first_row["day_of_week"] == date_val.weekday()
             assert first_row["month"] == date_val.month
             
-            # Check weather properties
-            assert "temp_c" in df.columns
-            assert "weather_condition" in df.columns
-            assert not df["weather_condition"].isna().any()
+            # Synthetic weather placeholders were removed: no fake signals.
+            assert "temp_c" not in df.columns
+            assert "weather_condition" not in df.columns
 
         await engine.dispose()
 

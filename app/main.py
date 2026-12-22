@@ -6,9 +6,11 @@ Initializes the FastAPI application, configures routers, middleware, and lifecyc
 from contextlib import asynccontextmanager
 import asyncio
 from datetime import datetime, timezone, timedelta
+from pathlib import Path
 import sys
 from fastapi import FastAPI, Depends, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from app.core import settings
 from app.core.logging_config import setup_logging, setup_app_logger, AccessLogMiddleware
@@ -31,6 +33,9 @@ from app.api import ws, operations
 # `settings` config object imported above from app.core.
 from app.api import settings as settings_api
 from app.api import ai_usage
+from app.api import orders as orders_api
+from app.api import customer_auth, customer_app, desk, manage, payments as payments_api
+from app.api import restaurant_analytics
 from app.api.deps import get_current_manager, get_current_owner
 
 logger = setup_app_logger("opsmind.main")
@@ -77,9 +82,17 @@ async def lifespan(app: FastAPI):
         from app.core.scheduler import start_scheduler
         start_scheduler()
 
+    sweeper_task = None
+    if settings.run_dining_sweeper:
+        from app.services.dining.sweeper import run_forever
+        sweeper_task = asyncio.create_task(run_forever())
+
     try:
         yield
     finally:
+        if sweeper_task:
+            sweeper_task.cancel()
+            await asyncio.gather(sweeper_task, return_exceptions=True)
         await connection_manager.stop()
         logger.info("Shutting down...")
         if scheduler_enabled:
@@ -217,6 +230,15 @@ def create_app() -> FastAPI:
     app.include_router(ws.router, prefix="/api/v1", tags=["WebSocket Real-Time"])
 
     app.include_router(operations.router, prefix="/api/v1")
+    app.include_router(orders_api.router, prefix="/api/v1", tags=["🍳 Orders & Kitchen"])
+    app.include_router(orders_api.public_router, prefix="/api/v1", tags=["🔗 Public Order Tracking"])
+
+    for module in (customer_auth, customer_app, payments_api, manage, desk, restaurant_analytics):
+        app.include_router(module.router, prefix="/api/v1")
+
+    media = Path(settings.media_dir)
+    media.mkdir(parents=True, exist_ok=True)
+    app.mount("/media", StaticFiles(directory=media), name="media")
 
     # Health check endpoint
     @app.get(

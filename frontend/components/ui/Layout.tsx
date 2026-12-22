@@ -11,7 +11,8 @@ const AUTH_PATHS = ['/login', '/register', '/change-password', '/forgot-password
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
-  const isAuthPage = AUTH_PATHS.includes(pathname)
+  // /track/<code> is the customer's public order page: no login, no app shell.
+  const isAuthPage = AUTH_PATHS.includes(pathname) || pathname.startsWith('/track/')
 
   // Real-time sale/order events surface as toasts inside the hook.
   useWebSocket({ enabled: !isAuthPage, autoReconnect: true, reconnectDelay: 3000 })

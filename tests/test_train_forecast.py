@@ -30,7 +30,7 @@ def test_saved_model_load_and_predict(trained_model_path):
     # 1. Load the serialized model using joblib
     model = joblib.load(trained_model_path)
     
-    # 2. Construct mock input features representing 2 samples with 10 features
+    # 2. Construct mock input features representing 2 samples with 8 features
     sample_data = pd.DataFrame({
         "item_id": [1, 2],
         "lag_1": [350.0, 290.0],
@@ -40,8 +40,6 @@ def test_saved_model_load_and_predict(trained_model_path):
         "rolling_mean_14": [370.0, 305.0],
         "day_of_week": [4, 5],
         "month": [12, 12],
-        "temp_c": [22.5, 21.0],
-        "weather_condition_encoded": [0, 1]
     })
     
     # 3. Generate predictions

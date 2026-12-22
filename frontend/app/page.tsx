@@ -1,11 +1,13 @@
 'use client'
 import { useState } from 'react'
+import { redirect } from 'next/navigation'
 import { Banknote, Percent, Receipt, ShoppingBag } from 'lucide-react'
 import { MetricCard } from '@/components/ui/StatCard'
 import { ErrorState } from '@/components/ui/States'
 import { useAuth } from '@/hooks/useAuth'
 import { useUserRole } from '@/hooks/useUserRole'
 import { useDashboardData } from '@/hooks/useDashboardData'
+import { StaffHome } from '@/components/dashboard/StaffHome'
 import { formatPercentage, formatRupee } from '@/lib/format-utils'
 import { FilterBar } from '@/components/dashboard/FilterBar'
 import { RestaurantCard } from '@/components/dashboard/RestaurantCard'
@@ -18,11 +20,14 @@ import { rangeFor, type DateRange, type PeriodKey } from '@/components/dashboard
 
 export default function Home() {
   const { isAuthenticated } = useAuth()
-  const { canManage } = useUserRole()
+  const { role, canManage, loading: roleLoading } = useUserRole()
   const [period, setPeriod] = useState<PeriodKey>('30d')
   const [range, setRange] = useState<DateRange>(() => rangeFor('30d'))
   const { summary, hourly, recs, jobs, model } = useDashboardData(range, canManage)
-  if (isAuthenticated === null) return null
+  if (isAuthenticated === null || roleLoading) return null
+  if (role === 'chef') redirect('/kitchen') // kitchen accounts only use the order board
+  // Staff cannot read analytics (the API returns 403), so they get a view built only from data they may see.
+  if (!canManage) return <StaffHome />
 
   const m = summary.data?.metrics
   const modelMissing = !!model.error

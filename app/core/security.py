@@ -105,7 +105,8 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
         )
         # Reject refresh tokens presented as access tokens. Refresh tokens carry
         # {"type": "refresh"} and must only be accepted at the refresh endpoint.
-        if payload.get("type") == "refresh":
+        # Customer-app tokens carry {"type": "customer"} and are never staff tokens.
+        if payload.get("type") in ("refresh", "customer"):
             return None
         return payload
     except InvalidTokenError:

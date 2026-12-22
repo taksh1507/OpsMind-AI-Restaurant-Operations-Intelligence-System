@@ -1,5 +1,6 @@
 'use client'
 
+import { mutate as globalMutate } from 'swr'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import apiClient from '@/lib/api-client'
@@ -52,6 +53,8 @@ export function useLogout() {
       // Intentionally ignored: logout must always clear the client session.
     }
 
+    // Drop every cached API response so the next user never sees this user's data.
+    await globalMutate(() => true, undefined, { revalidate: false })
     localStorage.removeItem('access_token')
     localStorage.removeItem('token_type')
     router.push('/login')

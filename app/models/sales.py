@@ -10,7 +10,7 @@ from app.core.time_utils import utc_now
 from typing import Optional
 from decimal import Decimal
 from datetime import datetime
-from sqlalchemy import ForeignKey, Numeric, DateTime, func, Enum
+from sqlalchemy import ForeignKey, Integer, Numeric, DateTime, String, func, Enum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 import enum
 
@@ -84,10 +84,40 @@ class Sale(BaseModel):
         index=True
     )
     
+    # --- Order lifecycle (kitchen board, customer tracking, takeaway handover) ---
+    # Historical and imported sales are plain completed records; the server default
+    # keeps them that way. New orders start as "new" and move through the kitchen.
+    order_type: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="dine_in", server_default="dine_in"
+    )
+    order_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="completed", server_default="completed", index=True
+    )
+    table_number: Mapped[Optional[str]] = mapped_column(String(20), nullable=True)
+    customer_name: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    token: Mapped[Optional[str]] = mapped_column(String(12), nullable=True)
+    # Unguessable code behind the customer's tracking link.
+    tracking_code: Mapped[Optional[str]] = mapped_column(String(32), nullable=True, unique=True)
+    # Takeaway handover code. Never returned by kitchen or list endpoints.
+    pickup_otp: Mapped[Optional[str]] = mapped_column(String(6), nullable=True)
+    otp_attempts: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=0, server_default="0"
+    )
+
     # Relationships
     tenant = relationship("Tenant", foreign_keys=[tenant_id])
     sale_items = relationship("SaleItem", back_populates="sale", cascade="all, delete-orphan")
     customer = relationship("Customer")
+    events = relationship("OrderEvent", back_populates="sale", cascade="all, delete-orphan", order_by="OrderEvent.id")
+
+    @property
+    def tracking_path(self) -> Optional[str]:
+        return f"/track/{self.tracking_code}" if self.tracking_code else None
+
+    @property
+    def invoice_number(self) -> str:
+        """Stable, unique per restaurant: INV-<tenant>-<sale id>."""
+        return f"INV-{self.tenant_id}-{self.id:06d}"
     
     def __repr__(self) -> str:
         return f"<Sale(id={self.id}, tenant_id={self.tenant_id}, total={self.total_amount}, timestamp={self.timestamp})>"

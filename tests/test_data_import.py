@@ -195,3 +195,34 @@ async def test_data_import_endpoints():
             assert len(sales_t1) == 1
 
     await engine.dispose()
+
+
+async def test_import_can_create_missing_menu_items(db_session):
+    """create_missing_items adds unknown dishes (price from CSV) and imports their orders."""
+    from httpx import ASGITransport, AsyncClient
+    from sqlalchemy import select
+    from app.database import get_db
+    from app.main import create_app
+    from app.models import MenuItem
+
+    app = create_app()
+
+    async def database():
+        yield db_session
+
+    app.dependency_overrides[get_db] = database
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as c:
+        token = (await c.post("/api/v1/auth/register", json={"restaurant_name": "Wok", "email": "wok@example.com", "password": "OldPassw0rd!"})).json()["access_token"]
+        H = {"Authorization": f"Bearer {token}"}
+        csv_text = (
+            "order_id,date,item_name,quantity,unit_price,total_amount,payment_method,tax_amount\n"
+            "N-1,2026-12-01 12:00:00,Veg Noodles,2,180,360,upi,18.00\n"
+        )
+        files = {"file": ("s.csv", csv_text, "text/csv")}
+        off = await c.post("/api/v1/data/upload-sales", headers=H, files=files)
+        assert off.json()["rows_inserted"] == 0 and off.json()["menu_items_created"] == []
+        on = await c.post("/api/v1/data/upload-sales", headers=H, files=files, data={"create_missing_items": "true"})
+        body = on.json()
+        assert body["rows_inserted"] == 1 and body["menu_items_created"] == ["Veg Noodles"]
+        item = (await db_session.execute(select(MenuItem).where(MenuItem.name == "Veg Noodles"))).scalar_one()
+        assert float(item.price) == 180 and float(item.cost_price) == 72

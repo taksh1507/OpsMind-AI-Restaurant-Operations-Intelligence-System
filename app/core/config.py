@@ -205,6 +205,28 @@ class Settings(BaseSettings):
         description="Cron expression for automated model retraining (default: Sunday 2 AM)",
     )
 
+    # ===== CUSTOMER APP, BOOKINGS AND PAYMENTS =====
+    public_api_url: str = Field(
+        default="http://localhost:8000",
+        description="Public origin of this API; used for checkout and image URLs.",
+    )
+    payment_provider: Literal["sandbox", "razorpay", "none"] = Field(
+        default="sandbox",
+        description="'sandbox' simulates payments (refused in production), 'razorpay' is live/test Razorpay.",
+    )
+    payment_currency: str = "INR"
+    razorpay_key_id: Optional[str] = None
+    razorpay_key_secret: Optional[str] = None
+    razorpay_webhook_secret: Optional[str] = None
+    otp_encryption_key: Optional[str] = Field(
+        default=None,
+        description="Secret used to encrypt pickup codes. Falls back to SECRET_KEY.",
+    )
+    media_dir: str = "uploads"
+    push_enabled: bool = Field(default=False, description="Send push notifications through Expo")
+    run_dining_sweeper: bool = True
+    dining_sweep_seconds: int = Field(default=30, ge=5, le=3600)
+
     # ===== SECURITY & VALIDATION =====
     @property
     def llm_credentials_present(self) -> bool:
@@ -240,6 +262,12 @@ class Settings(BaseSettings):
                     "and different from the development default outside development."
                 )
         if self.environment == "production":
+            if self.payment_provider == "sandbox" and "payment_provider" in self.model_fields_set:
+                raise ValueError("PAYMENT_PROVIDER=sandbox is not allowed in production.")
+            if self.payment_provider == "razorpay" and not (
+                self.razorpay_key_id and self.razorpay_key_secret and self.razorpay_webhook_secret
+            ):
+                raise ValueError("Razorpay requires RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET.")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production (HTTPS required).")
             if (

@@ -29,6 +29,7 @@ from .ai_usage_budget import AIUsageBudget
 from .refresh_token import RefreshToken
 from .training_job import TrainingJob
 from .password_reset import PasswordResetToken
+from .order_event import OrderEvent
 from .schemas import (
     RegisterRequest,
     LoginRequest,
@@ -41,6 +42,7 @@ from .customer_schema import CustomerSchema
 
 __all__ = [
     "PasswordResetToken",
+    "OrderEvent",
     "TrainingJob",
     "ImportedOrder",
     "Base",
@@ -78,3 +80,12 @@ __all__ = [
     "RegisterResponse",
 ]
 from .imported_order import ImportedOrder
+from .dining import (  # noqa: E402
+    BlockedSlot, MenuItemDetail, MenuItemOption, OpeningHours, RestaurantProfile,
+    RestaurantTable, SpecialDay,
+)
+from .commerce import (  # noqa: E402
+    AppOrder, AppOrderEvent, AppOrderItem, AuditLog, CustomerAccount, CustomerCode,
+    CustomerSession, Notification, Payment, PaymentEvent, PickupAttempt, PickupSession,
+    PushToken, Refund, Reservation,
+)

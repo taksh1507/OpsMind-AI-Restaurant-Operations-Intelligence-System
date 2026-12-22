@@ -74,3 +74,6 @@ reports/*/
 # OS
 Thumbs.db
 .DS_Store
+
+# Restaurant image uploads
+/uploads/

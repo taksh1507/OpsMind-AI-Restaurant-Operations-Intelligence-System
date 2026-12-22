@@ -17,7 +17,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY app/ app/
 COPY scripts/ scripts/
 COPY models/sentiment_v1.pkl models/
-RUN mkdir -p reports \
+RUN mkdir -p reports uploads \
     && useradd -m -u 1000 appuser \
     && chown -R appuser:appuser /app
 USER appuser
