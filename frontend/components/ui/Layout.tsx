@@ -7,7 +7,7 @@ import { ToastContainer } from './ToastContainer'
 import { ApplicationShell } from '@/components/shell/ApplicationShell'
 import { useWebSocket } from '@/hooks/useWebSocket'
 
-const AUTH_PATHS = ['/login', '/register', '/change-password', '/forgot-password', '/reset-password']
+const AUTH_PATHS = ['/login', '/register', '/change-password', '/forgot-password', '/reset-password', '/privacy', '/delete-account']
 
 export function Layout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()

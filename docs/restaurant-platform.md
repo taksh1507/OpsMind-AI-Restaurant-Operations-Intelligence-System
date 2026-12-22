@@ -87,6 +87,7 @@ times under **App menu**. Upload only photos you have the right to use.
 | `MEDIA_DIR` | `uploads` | Uploaded images |
 | `PUSH_ENABLED` | `false` | Expo push delivery |
 | `RUN_DINING_SWEEPER`, `DINING_SWEEP_SECONDS` | `true`, `30` | Background sweeper |
+| `EXPO_PUBLIC_WEB_URL` (mobile) | `http://localhost:3000` | Web app origin for the privacy policy link |
 | `EXPO_PUBLIC_API_URL` (mobile) | emulator/localhost | API base, ending `/api/v1`; public, never put a secret in it |
 
 ## API
@@ -95,7 +96,18 @@ All paths are under `/api/v1`. Request and response schemas are in the OpenAPI p
 (`/docs`) of a running development server.
 
 **Customer accounts** `/app/auth`: `POST register, verify, resend, login, refresh,
-logout, forgot, reset`; `GET|PATCH me`; `POST|DELETE devices`.
+logout, forgot, reset`; `GET|PATCH|DELETE me`; `POST delete-request, delete-confirm`;
+`POST|DELETE devices`.
+
+**Account deletion.** In the app (Profile, with password) or on the public web page
+`/delete-account` (emailed code). It is refused while an order or booking is active.
+It erases name, email, phone, preferences, notes, reviews, notifications and device
+tokens, including each restaurant's profile of that email; order, payment and sales
+records stay without the name. Database backups are not rewritten.
+
+**Before a store release:** fill in the placeholders in
+`frontend/app/privacy/page.tsx`, have the text reviewed, remove the draft notice,
+and give Google Play the public `/privacy` and `/delete-account` URLs.
 
 **Customer** `/app`:
 

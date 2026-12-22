@@ -23,6 +23,7 @@ from app.core.rate_limit import limit_request
 from app.core.security import create_access_token, hash_password, verify_password
 from app.database import get_db
 from app.models import CustomerAccount, CustomerCode, CustomerSession, PushToken
+from app.services.dining.accounts import delete_account
 from app.services.dining.common import now
 from app.services.mailer import send_email
 
@@ -61,6 +62,15 @@ class Reset(Strict):
     email: EmailStr
     code: str = Field(pattern=r"^\d{6}$")
     new_password: str = Field(min_length=8, max_length=128)
+
+
+class DeleteMe(Strict):
+    password: str = Field(max_length=128)
+
+
+class DeleteConfirm(Strict):
+    email: EmailStr
+    code: str = Field(pattern=r"^\d{6}$")
 
 
 class Refresh(Strict):
@@ -134,7 +144,8 @@ async def _send_code(db, account: CustomerAccount, purpose: str, tasks: Backgrou
         customer_id=account.id, purpose=purpose, code_hash=_digest(f"{account.id}:{purpose}:{code}"),
         expires_at=now() + CODE_TTL,
     ))
-    subject = "Verify your OpsMind account" if purpose == "verify" else "Reset your OpsMind password"
+    subject = {"verify": "Verify your OpsMind account", "reset": "Reset your OpsMind password",
+               "delete": "Delete your OpsMind account"}[purpose]
     tasks.add_task(send_email, account.email, subject,
                    f"Your code is {code}. It expires in 15 minutes. Ignore this if you did not ask for it.")
 
@@ -295,6 +306,37 @@ async def update_me(body: ProfileUpdate, account: CustomerAccount = Depends(get_
     result = profile_view(account)
     await db.commit()
     return result
+
+
+@router.delete("/me", status_code=204)
+async def delete_me(body: DeleteMe, request: Request, account: CustomerAccount = Depends(get_customer),
+                    db: AsyncSession = Depends(get_db)):
+    await limit_request(request, "customer-login", account.email)
+    if not verify_password(body.password, account.hashed_password):
+        raise HTTPException(403, "Incorrect password")
+    await delete_account(db, account)
+
+
+# The same deletion for people without the app installed (the public web page).
+@router.post("/delete-request", status_code=202)
+async def delete_request(body: EmailOnly, request: Request, tasks: BackgroundTasks,
+                         db: AsyncSession = Depends(get_db)):
+    await limit_request(request, "customer-code", body.email)
+    account = await _find(db, body.email)
+    if account is not None:
+        await _send_code(db, account, "delete", tasks)
+        await db.commit()
+    return CHECK_EMAIL
+
+
+@router.post("/delete-confirm", status_code=204)
+async def delete_confirm(body: DeleteConfirm, request: Request, db: AsyncSession = Depends(get_db)):
+    await limit_request(request, "customer-login", body.email)
+    account = await _find(db, body.email)
+    if account is None:
+        raise HTTPException(400, "Invalid or expired code")
+    await _use_code(db, account, "delete", body.code)
+    await delete_account(db, account)
 
 
 @router.post("/devices", status_code=204)
